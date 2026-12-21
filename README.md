@@ -29,6 +29,14 @@ Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie 
 - **Seguro por padrão** — credenciais só via variáveis de ambiente, máscara de segredos em toda saída, saque desabilitado por padrão, dados de cartão jamais trafegam pela IA.
 - **2 dependências de runtime** — `@modelcontextprotocol/sdk` e `zod`.
 
+## Em resumo
+
+- **O que é:** servidor MCP oficial da ZuckPay, gateway brasileiro de pagamentos (PIX, cartão, checkout, API).
+- **Para quem:** quem usa Claude, Cursor ou outro cliente MCP e quer criar cobranças e consultar vendas e saldo por conversa.
+- **O que não faz, por segurança:** não cobra cartão (número e CVV nunca passam pela IA) e o saque vem desligado.
+- **Licença:** MIT. **Pacote:** `npx -y zuckpay-mcp`. **Site:** https://www.zuckpay.com.br
+- **Taxas e prazos da conta:** https://www.zuckpay.com.br/taxas/
+
 ## Tools
 
 ### Pagamentos
@@ -137,7 +145,7 @@ O MCP **acompanha** as vendas de cartão, mas **não cria** cobrança de cartão
 | Ver os gateways de cartão da conta           | `getCardGateways` — Stripe (internacional) e cartão nacional (BRL), com as chaves públicas de tokenização          |
 | Conferir se uma venda de cartão foi paga     | `getTransactionStatus` com o `transactionId` ou o seu `external_id_client`                                         |
 | Listar as vendas de cartão de um período     | `listTransactions` com `payment_method: credit_card`                                                               |
-| Ver quanto de cartão ainda está em liberação | `getBalance` — o saldo bloqueado inclui vendas de cartão aguardando o prazo da conta (ex.: D+8); PIX libera em D+0 |
+| Ver quanto de cartão ainda está em liberação | `getBalance` — o saldo bloqueado inclui vendas de cartão aguardando o prazo da conta (o prazo do cartão está em https://www.zuckpay.com.br/taxas/); PIX libera em D+0 |
 
 **Por que o MCP não cobra cartão?** PCI DSS: número e CVV jamais devem trafegar pelo contexto de um LLM. A tokenização acontece no navegador do pagador, dentro do checkout hospedado — e o MCP entra depois, para consultar status, listar vendas e conferir o saldo.
 
@@ -203,6 +211,18 @@ npm run lint && npm run typecheck && npm test
 npm run build          # gera dist/index.js (stdio) e dist/http.js (HTTP)
 npm run inspector      # debug com o MCP Inspector
 ```
+
+## Perguntas frequentes
+
+**A ZuckPay tem servidor MCP?** Sim. Este é o servidor oficial, mantido pela ZuckPay, com licença MIT.
+
+**Posso cobrar cartão pela IA?** Não. Por segurança (PCI DSS), o MCP não cria cobrança de cartão; ele só consulta vendas e saldo. A cobrança acontece no checkout hospedado.
+
+**O MCP permite sacar dinheiro?** Só se você ligar `ZUCKPAY_ENABLE_WITHDRAW=true`. Por padrão a ferramenta de saque nem existe, e ela exige confirmação explícita.
+
+**Quais clientes funcionam?** Claude Code, Claude Desktop, Cursor e qualquer cliente compatível com MCP.
+
+**Onde vejo taxas e prazos?** Em https://www.zuckpay.com.br/taxas/.
 
 ## Licença
 
