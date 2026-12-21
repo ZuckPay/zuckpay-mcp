@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [Não lançado]
+
+### Segurança
+
+- Dependências atualizadas para zerar o `npm audit`, que voltou a acusar falhas
+  altas e críticas: `@modelcontextprotocol/sdk` a partir de `^1.32.3`, `zod` de
+  `^3.25.30` para `^4.6.7` e versões internas no `package-lock.json`. Nenhuma
+  tool mudou de nome, de campos ou de comportamento. A validação `.strict()`
+  dos handlers segue igual; só a descrição do schema deixou de trazer
+  `additionalProperties: false` em 12 tools.
+
 ## [0.3.1] - 2026-08-20
 
 Passada de segurança. Nada aqui muda a forma de chamar as tools de leitura.
