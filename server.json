@@ -1,0 +1,51 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ZuckPay/zuckpay-mcp",
+  "title": "ZuckPay",
+  "description": "Servidor MCP oficial da ZuckPay: cobranças PIX, SPEI e PayPal, consulta de vendas e saldo.",
+  "websiteUrl": "https://www.zuckpay.com.br/",
+  "repository": {
+    "url": "https://github.com/ZuckPay/zuckpay-mcp",
+    "source": "github"
+  },
+  "version": "0.3.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "zuckpay-mcp",
+      "version": "0.3.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ZUCKPAY_CLIENT_ID",
+          "description": "Client ID da integração ZuckPay",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ZUCKPAY_CLIENT_SECRET",
+          "description": "Client Secret da integração ZuckPay",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.zuckpay.com.br/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Basic seguido de base64(client_id:client_secret)",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
