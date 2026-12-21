@@ -463,9 +463,9 @@ export function startHttpServer(
 
   if (httpEnv.enableWithdraw) {
     console.error(
-      "[zuckpay-mcp:http] AVISO: tool de saque habilitada NO SERVIÇO INTEIRO " +
-        "(ZUCKPAY_ENABLE_WITHDRAW=true). Em modo hospedado multi-tenant isso vale " +
-        "para todos os tenants — recomendado manter desligado.",
+      "[zuckpay-mcp:http] AVISO: ZUCKPAY_ENABLE_WITHDRAW=true não tem mais efeito. " +
+        "Nenhum tenant recebe a tool de saque: o saque exige o PIN do vendedor " +
+        "e é feito pelo painel ZuckPay. Pode remover a variável.",
     );
   }
 
