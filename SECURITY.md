@@ -18,7 +18,7 @@ Este servidor foi desenhado com as seguintes invariantes — qualquer quebra del
 2. Toda string que sai do processo passa por máscara de segredos (client_id, client_secret e suas formas base64).
 3. Nenhum campo fornecido pelo modelo chega à API sem validação zod estrita; o corpo é montado por allowlist.
 4. Requisições POST (que movimentam dinheiro) jamais são repetidas automaticamente.
-5. A tool de saque não existe sem opt-in explícito via variável de ambiente.
+5. Não existe tool de saque: ela não é registrada, nem com `ZUCKPAY_ENABLE_WITHDRAW=true`.
 6. Dados de cartão (PAN/CVV) não trafegam por este servidor em hipótese alguma.
 7. O processo não usa `eval`, `child_process`, nem escreve em disco; é 100% stateless.
 

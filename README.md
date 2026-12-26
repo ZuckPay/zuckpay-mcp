@@ -11,6 +11,7 @@
     <a href="https://www.npmjs.com/package/zuckpay-mcp"><img src="https://img.shields.io/npm/v/zuckpay-mcp?color=cb3837&label=npm" alt="Versão no npm"></a>
     <a href="https://github.com/ZuckPay/zuckpay-mcp/actions/workflows/ci.yml"><img src="https://github.com/ZuckPay/zuckpay-mcp/actions/workflows/ci.yml/badge.svg" alt="Status do CI"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-green" alt="Licença MIT"></a>
+    <a href="https://glama.ai/mcp/servers/ZuckPay/zuckpay-mcp"><img src="https://glama.ai/mcp/servers/ZuckPay/zuckpay-mcp/badges/score.svg" alt="Avaliação do zuckpay-mcp no Glama"></a>
     <img src="https://img.shields.io/badge/node-%E2%89%A518.17-brightgreen" alt="Node 18.17 ou superior">
   </p>
 
@@ -26,8 +27,16 @@
 Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie cobranças PIX, SPEI (México) e PayPal, acompanhe vendas no cartão (Stripe e cartão nacional), consulte transações e saldo, e gerencie sua conta (produtos, cursos, assinaturas, infrações, indique&ganhe e mais) direto do seu assistente de IA (Claude Code, Claude Desktop, Cursor e qualquer cliente MCP).
 
 - **Node puro** — funciona com `npx`/`node`, sem Bun nem build extra.
-- **Seguro por padrão** — credenciais só via variáveis de ambiente, máscara de segredos em toda saída, saque desabilitado por padrão, dados de cartão jamais trafegam pela IA.
+- **Seguro por padrão** — credenciais só via variáveis de ambiente, máscara de segredos em toda saída, sem ferramenta de saque, dados de cartão jamais trafegam pela IA.
 - **2 dependências de runtime** — `@modelcontextprotocol/sdk` e `zod`.
+
+## Em resumo
+
+- **O que é:** servidor MCP oficial da ZuckPay, gateway brasileiro de pagamentos (PIX, cartão, checkout, API).
+- **Para quem:** quem usa Claude, Cursor ou outro cliente MCP e quer criar cobranças e consultar vendas e saldo por conversa.
+- **O que não faz, por segurança:** não cobra cartão (número e CVV nunca passam pela IA) e não faz saque, que é feito no painel.
+- **Licença:** MIT. **Pacote:** `npx -y zuckpay-mcp`. **Site:** https://www.zuckpay.com.br
+- **Taxas e prazos da conta:** https://www.zuckpay.com.br/taxas/
 
 ## Tools
 
@@ -43,7 +52,6 @@ Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie 
 | `getCardGateways`      | Mostra os gateways de cartão da conta — Stripe (internacional) e cartão nacional (BRL) — com as chaves públicas |
 | `listTransactions`     | Lista as transações da conta com filtros (status, tipo, método, período) e paginação por cursor                 |
 | `getBalance`           | Saldos da conta (disponível, bloqueado em liberação, total) e limites de saque                                  |
-| `createPixWithdraw`    | ⚠️ Saque PIX — **só existe com `ZUCKPAY_ENABLE_WITHDRAW=true`** (veja [Segurança](#segurança))                  |
 
 ### Sua conta (somente leitura)
 
@@ -106,7 +114,7 @@ claude mcp add zuckpay \
 | ------------------------- | ----------- | --------------------------------------------------------------------------------------- |
 | `ZUCKPAY_CLIENT_ID`       | ✅          | Client ID da integração                                                                 |
 | `ZUCKPAY_CLIENT_SECRET`   | ✅          | Client Secret da integração                                                             |
-| `ZUCKPAY_ENABLE_WITHDRAW` | —           | `true` habilita a tool de saque (padrão: desabilitada)                                  |
+| `ZUCKPAY_ENABLE_WITHDRAW` | —           | Sem efeito desde a 0.3.1: só mostra um aviso (veja [Segurança](#segurança))             |
 | `ZUCKPAY_BASE_URL`        | —           | Override da base da API (somente `https://`; padrão `https://www.zuckpay.com.br/conta`) |
 
 ## Exemplos de uso
@@ -131,13 +139,13 @@ claude mcp add zuckpay \
 
 O MCP **acompanha** as vendas de cartão, mas **não cria** cobrança de cartão — e isso é proposital (veja [Segurança](#segurança)):
 
-| O que você quer fazer                        | Como fazer                                                                                                         |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Cobrar no cartão                             | Checkout hospedado ou link de pagamento da ZuckPay — o dado do cartão nunca passa pela IA                          |
-| Ver os gateways de cartão da conta           | `getCardGateways` — Stripe (internacional) e cartão nacional (BRL), com as chaves públicas de tokenização          |
-| Conferir se uma venda de cartão foi paga     | `getTransactionStatus` com o `transactionId` ou o seu `external_id_client`                                         |
-| Listar as vendas de cartão de um período     | `listTransactions` com `payment_method: credit_card`                                                               |
-| Ver quanto de cartão ainda está em liberação | `getBalance` — o saldo bloqueado inclui vendas de cartão aguardando o prazo da conta (ex.: D+8); PIX libera em D+0 |
+| O que você quer fazer                        | Como fazer                                                                                                                                                            |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cobrar no cartão                             | Checkout hospedado ou link de pagamento da ZuckPay — o dado do cartão nunca passa pela IA                                                                             |
+| Ver os gateways de cartão da conta           | `getCardGateways` — Stripe (internacional) e cartão nacional (BRL), com as chaves públicas de tokenização                                                             |
+| Conferir se uma venda de cartão foi paga     | `getTransactionStatus` com o `transactionId` ou o seu `external_id_client`                                                                                            |
+| Listar as vendas de cartão de um período     | `listTransactions` com `payment_method: credit_card`                                                                                                                  |
+| Ver quanto de cartão ainda está em liberação | `getBalance` — o saldo bloqueado inclui vendas de cartão aguardando o prazo da conta (o prazo do cartão está em https://www.zuckpay.com.br/taxas/); PIX libera em D+0 |
 
 **Por que o MCP não cobra cartão?** PCI DSS: número e CVV jamais devem trafegar pelo contexto de um LLM. A tokenização acontece no navegador do pagador, dentro do checkout hospedado — e o MCP entra depois, para consultar status, listar vendas e conferir o saldo.
 
@@ -145,7 +153,7 @@ O MCP **acompanha** as vendas de cartão, mas **não cria** cobrança de cartão
 
 - **Credenciais**: aceitas SOMENTE via variáveis de ambiente — nunca por argumento de linha de comando (vazaria na lista de processos) nem por parâmetro de tool. A autenticação vai apenas no header `Authorization: Basic`, jamais no corpo JSON.
 - **Máscara de segredos**: toda string que sai do processo (resultado de tool, erro, log em stderr) passa por um redactor que mascara o client_id, o client_secret e a forma base64 de ambos.
-- **Saque é opt-in duplo**: a tool `createPixWithdraw` nem sequer é registrada sem `ZUCKPAY_ENABLE_WITHDRAW=true`; com ela, o schema ainda exige `confirm: true` e instrui o modelo a confirmar valor, chave e tipo com o usuário humano antes de chamar. Limites: R$ 50,00 a R$ 20.000,00 por saque, e o gateway valida o saldo disponível do vendedor antes de executar.
+- **Sem saque pela IA**: desde a 0.3.1 a tool `createPixWithdraw` não é registrada, nem com `ZUCKPAY_ENABLE_WITHDRAW=true`. O saque exige o PIN do vendedor, e o PIN não deve passar pela conversa do assistente. Saques são feitos no painel da ZuckPay.
 - **Cartão**: a cobrança direta de cartão **não existe** neste MCP por design — PAN/CVV nunca devem passar pelo contexto de um LLM (PCI DSS). Só as chaves públicas são expostas; a cobrança acontece no checkout hospedado.
 - **Sem retry em dinheiro**: requisições POST nunca são repetidas automaticamente; somente `GET /pix/status` retenta uma única vez, e apenas em falha de rede.
 - **PII do comprador em barreira dupla**: o servidor já devolve nome/e-mail/CPF/telefone mascarados; ainda assim, as tools de conta varrem cada resposta atrás de PII crua (`assertNoRawPii`) e **falham em vez de vazar** se o backend algum dia regredir. Campos como `refund_token` são bloqueados por nome.
@@ -178,8 +186,7 @@ npm run build && npm run start:http   # POST /mcp + GET /healthz na porta $PORT 
 - Stateless de verdade: nenhum estado entre requests → escala horizontal sem sticky session.
 - Endurecimento embutido: rate limit por IP (429 + `Retry-After`), body máx. 256 KB,
   timeouts anti-slowloris, `X-Content-Type-Options: nosniff`, sem CORS.
-- A tool de saque **não** é exposta no modo hospedado, a menos que o operador do
-  serviço suba com `ZUCKPAY_ENABLE_WITHDRAW=true` (não recomendado em multi-tenant).
+- Não há tool de saque, nem no modo hospedado nem no local (veja [Segurança](#segurança)).
 
 Cliente (ex.: Claude Code):
 
@@ -203,6 +210,18 @@ npm run lint && npm run typecheck && npm test
 npm run build          # gera dist/index.js (stdio) e dist/http.js (HTTP)
 npm run inspector      # debug com o MCP Inspector
 ```
+
+## Perguntas frequentes
+
+**A ZuckPay tem servidor MCP?** Sim. Este é o servidor oficial, mantido pela ZuckPay, com licença MIT.
+
+**Posso cobrar cartão pela IA?** Não. Por segurança (PCI DSS), o MCP não cria cobrança de cartão; ele só consulta vendas e saldo. A cobrança acontece no checkout hospedado.
+
+**O MCP permite sacar dinheiro?** Não. O saque exige o PIN do vendedor, que não deve passar pela conversa com a IA. Faça o saque no painel da ZuckPay.
+
+**Quais clientes funcionam?** Claude Code, Claude Desktop, Cursor e qualquer cliente compatível com MCP.
+
+**Onde vejo taxas e prazos?** Em https://www.zuckpay.com.br/taxas/.
 
 ## Licença
 
