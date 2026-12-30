@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não publicado]
 
+### Alterado
+
+- **Página de autorização do OAuth redesenhada.** Agora mostra o logo da ZuckPay
+  ligado ao do aplicativo (Claude), uma lista clara do que o aplicativo pode e não
+  pode fazer (saque nunca), mensagens de erro mais visíveis e layout que se ajusta
+  ao celular. Tudo em CSS e SVG embutidos, sem JavaScript nem arquivo externo. A
+  política de segurança da página só ganhou `img-src data:`, para o logo embutido.
+
 ### Adicionado
 
 - **Conexão pelo botão de conector (OAuth) no modo HTTP.** O Claude e outros
