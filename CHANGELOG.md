@@ -28,6 +28,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
     tentativas no formulário.
   - Só liga com `MCP_PUBLIC_URL` e `MCP_OAUTH_SECRET`. Sem elas, nada muda.
 
+### Corrigido
+
+- **O limite de requisições por IP somava todos os clientes no Railway.** O
+  Railway manda "cliente, borda" no `X-Forwarded-For`, e o servidor lia o último,
+  que é a máquina da borda. Quem entrava pela mesma borda dividia os 60
+  por minuto. Agora, no Railway, o IP vem do `X-Real-IP`, gravado pela borda.
+- Quem conecta por OAuth conta só no limite por credencial. O Claude e o ChatGPT
+  chamam de poucos IPs, divididos por todos os usuários deles, e um seller gastaria
+  o limite do outro. Token inválido e `Basic` continuam contando por IP.
+
 ### Segurança
 
 - A publicação no npm passa por um ambiente do GitHub que só aceita tags `v*`,

@@ -243,17 +243,17 @@ Como funciona por dentro, e o que isto garante:
 
 Variáveis para hospedar o seu próprio serviço HTTP, todas opcionais:
 
-| Variável                          | Padrão  | Descrição                                                                                                                              |
-| --------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                            | `8080`  | Porta do serviço                                                                                                                       |
-| `MCP_TRUST_PROXY`                 | `false` | Use `true` só se houver um proxy na frente (Railway, Cloudflare): lê o IP real do `X-Forwarded-For`                                    |
-| `MCP_TRUST_PROXY_HOPS`            | `1`     | Quantos proxies confiáveis existem na frente. Na dúvida, deixe 1: contar a mais aceita IP forjado                                      |
-| `MCP_RATE_LIMIT_PER_MINUTE`       | `60`    | Requisições por minuto por IP, em cada instância. Por credencial, o limite é 4 vezes este valor                                        |
-| `MCP_MAX_CONNECTIONS`             | `512`   | Teto de conexões simultâneas                                                                                                           |
-| `MCP_PUBLIC_URL`                  | vazio   | Endereço público do serviço (`https://mcp.zuckpay.com.br`). Vazio = OAuth desligado, só `Basic`                                        |
-| `MCP_OAUTH_SECRET`                | vazio   | Segredo que cifra os tokens, mínimo 32 caracteres aleatórios. Obrigatório se houver `MCP_PUBLIC_URL`. Trocar invalida todos os acessos |
-| `MCP_OAUTH_REDIRECT_HOSTS`        | vazio   | Domínios extras (separados por vírgula) aceitos como retorno do OAuth, além dos clientes conhecidos                                    |
-| `MCP_OAUTH_RATE_LIMIT_PER_MINUTE` | `10`    | Tentativas por minuto na página de autorização, por IP e por Client ID                                                                 |
+| Variável                          | Padrão  | Descrição                                                                                                                                       |
+| --------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                            | `8080`  | Porta do serviço                                                                                                                                |
+| `MCP_TRUST_PROXY`                 | `false` | Use `true` só se houver um proxy na frente (Railway, Cloudflare): lê o IP real do `X-Forwarded-For` e, no Railway, do `X-Real-IP`               |
+| `MCP_TRUST_PROXY_HOPS`            | `1`     | Quantos proxies confiáveis existem na frente. Na dúvida, deixe 1: contar a mais aceita IP forjado                                               |
+| `MCP_RATE_LIMIT_PER_MINUTE`       | `60`    | Requisições por minuto por IP, em cada instância. Por credencial, o limite é 4 vezes este valor. Quem conecta por OAuth conta só por credencial |
+| `MCP_MAX_CONNECTIONS`             | `512`   | Teto de conexões simultâneas                                                                                                                    |
+| `MCP_PUBLIC_URL`                  | vazio   | Endereço público do serviço (`https://mcp.zuckpay.com.br`). Vazio = OAuth desligado, só `Basic`                                                 |
+| `MCP_OAUTH_SECRET`                | vazio   | Segredo que cifra os tokens, mínimo 32 caracteres aleatórios. Obrigatório se houver `MCP_PUBLIC_URL`. Trocar invalida todos os acessos          |
+| `MCP_OAUTH_REDIRECT_HOSTS`        | vazio   | Domínios extras (separados por vírgula) aceitos como retorno do OAuth, além dos clientes conhecidos                                             |
+| `MCP_OAUTH_RATE_LIMIT_PER_MINUTE` | `10`    | Tentativas por minuto na página de autorização, por IP e por Client ID                                                                          |
 
 Deploy com Docker: `docker build -t zuckpay-mcp . && docker run -p 8080:8080 zuckpay-mcp`
 — imagem alpine com usuário non-root e `HEALTHCHECK`. Para Railway, o `railway.toml`

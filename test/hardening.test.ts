@@ -11,9 +11,12 @@ import { clientIp, createRateLimiter, credentialKey, normalizeForwardedHop } fro
 import { assertNoRawPii, looksLikeRawEmail } from "../src/utils/redact.js";
 
 /** IncomingMessage mínimo: só o que clientIp lê. */
-function fakeReq(socketIp: string, xff?: string | string[]): IncomingMessage {
+function fakeReq(socketIp: string, xff?: string | string[], realIp?: string): IncomingMessage {
   return {
-    headers: xff === undefined ? {} : { "x-forwarded-for": xff },
+    headers: {
+      ...(xff === undefined ? {} : { "x-forwarded-for": xff }),
+      ...(realIp === undefined ? {} : { "x-real-ip": realIp }),
+    },
     socket: { remoteAddress: socketIp },
   } as unknown as IncomingMessage;
 }
@@ -42,6 +45,29 @@ describe("clientIp — chave de rate limit não pode ser forjável", () => {
     expect(clientIp(fakeReq("203.0.113.7", "x".repeat(400)), true)).toBe("203.0.113.7");
     expect(clientIp(fakeReq("203.0.113.7", "não-é-ip"), true)).toBe("203.0.113.7");
     expect(clientIp(fakeReq("203.0.113.7", ""), true)).toBe("203.0.113.7");
+  });
+
+  it("REGRESSÃO: no Railway o último hop é a borda; vale o X-Real-IP", () => {
+    // Medido em 30/12/2026: o serviço recebe "cliente, borda" no X-Forwarded-For.
+    // Lendo o último hop, dois clientes da mesma borda viravam uma pessoa só.
+    const a = fakeReq("100.64.0.1", "203.0.113.10, 46.151.194.130", "203.0.113.10");
+    const b = fakeReq("100.64.0.1", "203.0.113.11, 46.151.194.130", "203.0.113.11");
+    expect(clientIp(a, true, 1, true)).toBe("203.0.113.10");
+    expect(clientIp(b, true, 1, true)).toBe("203.0.113.11");
+  });
+
+  it("X-Real-IP não é lido fora do Railway nem sem trustProxy", () => {
+    const req = fakeReq("10.0.0.1", "198.51.100.22", "9.9.9.9");
+    expect(clientIp(req, true)).toBe("198.51.100.22");
+    expect(clientIp(req, false, 1, true)).toBe("10.0.0.1");
+  });
+
+  it("X-Real-IP ausente, repetido ou que não é IP: volta para o X-Forwarded-For", () => {
+    for (const ruim of [undefined, "", "não-é-ip", "9.9.9.9, 8.8.8.8", "x".repeat(400)]) {
+      expect(clientIp(fakeReq("10.0.0.1", "198.51.100.22", ruim), true, 1, true)).toBe(
+        "198.51.100.22",
+      );
+    }
   });
 
   it("REGRESSÃO: XFF diferente por request não zera mais a janela", () => {
