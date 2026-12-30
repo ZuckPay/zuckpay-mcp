@@ -116,7 +116,7 @@ function sendHtml(res: ServerResponse, status: number, html: string, cookie?: st
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy":
-      "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+      "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
   };
   if (cookie !== undefined) {
     headers["Set-Cookie"] = cookie;

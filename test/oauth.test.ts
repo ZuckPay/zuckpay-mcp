@@ -318,7 +318,8 @@ describe("tela de autorização", () => {
     });
     const { client_id } = (await reg.json()) as { client_id: string };
     const { html } = await openForm(authorizeUrl(client_id, pkce().challenge));
-    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<img src=x");
+    expect(html).not.toContain("onerror=alert(1)>");
   });
 
   it("não redireciona quando redirect_uri não é o registrado (nunca devolve código a terceiro)", async () => {
