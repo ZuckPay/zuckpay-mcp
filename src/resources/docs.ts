@@ -23,9 +23,9 @@ antes de repetir), 500 interno.
 |---|---|---|
 | \`/v3/pix/qrcode\` | POST | Cria cobrança PIX (copia-e-cola + QR + checkout hospedado) |
 | \`/v3/pix/status\` | GET | Status por \`transactionId\` ou \`external_id_client\` (PIX, SPEI e cartão) |
-| \`/v3/spei/cashin\` | POST | Cobrança SPEI México em MXN, mínimo MX$ 20,00 (retorna CLABE 18 dígitos) |
-| \`/v3/paypal/order\` | POST | Cria ordem PayPal (retorna \`orderId\` + \`approvalUrl\`) |
-| \`/v3/paypal/capture\` | POST | Captura ordem PayPal aprovada |
+| \`/v3/spei/cashin\` | POST | EM BREVE (hoje responde 503). Cobrança SPEI México em MXN, mínimo MX$ 20,00 (retorna CLABE 18 dígitos) |
+| \`/v3/paypal/order\` | POST | EM BREVE (hoje responde 503). Cria ordem PayPal (retorna \`orderId\` + \`approvalUrl\`) |
+| \`/v3/paypal/capture\` | POST | EM BREVE. Captura ordem PayPal aprovada |
 | \`/v3/card/keys\` | GET | Chaves públicas dos gateways de cartão |
 | \`/v3/transactions\` | GET | Lista transações da conta (filtros + paginação por cursor) |
 | \`/v3/balance\` | GET | Saldos da conta (disponível, bloqueado em liberação, total) e limites de saque |

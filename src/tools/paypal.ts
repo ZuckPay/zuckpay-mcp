@@ -178,8 +178,9 @@ export function registerPayPalTools(server: McpServer, client: ZuckPayClient): v
   server.registerTool(
     "createPayPalOrder",
     {
-      title: "Criar ordem PayPal",
+      title: "Criar ordem PayPal — em breve",
       description:
+        "EM BREVE: o PayPal está fora do ar na ZuckPay e a API responde 503, sem criar cobrança. Avise o usuário antes de usar e ofereça PIX. " +
         "Cria uma ordem de pagamento no PayPal via ZuckPay e retorna o link de aprovação para o pagador. " +
         "Suporta 25 moedas (padrão: BRL). Após o pagador aprovar, use capturePayPalOrder para efetivar. " +
         "SEMPRE informe external_id_client: é a chave de idempotência — a API devolve a ordem que já existe em vez de " +
@@ -198,7 +199,7 @@ export function registerPayPalTools(server: McpServer, client: ZuckPayClient): v
   server.registerTool(
     "capturePayPalOrder",
     {
-      title: "Capturar ordem PayPal",
+      title: "Capturar ordem PayPal — em breve",
       description:
         "Captura (efetiva) uma ordem PayPal já aprovada pelo pagador. " +
         "Chame somente depois que o pagador abriu o link de aprovação e concluiu o fluxo no PayPal. " +

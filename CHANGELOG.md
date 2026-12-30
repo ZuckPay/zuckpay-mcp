@@ -6,6 +6,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
+- **SPEI e PayPal marcados como "em breve"** no README, no guia da API e na descrição
+  das ferramentas. A API está sem os dois e responde 503, sem criar cobrança. As
+  ferramentas continuam registradas e voltam a funcionar junto com a API.
+
 - **Página de autorização do OAuth redesenhada.** Agora mostra o logo da ZuckPay
   ligado ao do aplicativo (Claude), uma lista clara do que o aplicativo pode e não
   pode fazer (saque nunca), mensagens de erro mais visíveis e layout que se ajusta
