@@ -104,8 +104,9 @@ export function registerSpeiTools(server: McpServer, client: ZuckPayClient): voi
   server.registerTool(
     "createSpeiCashin",
     {
-      title: "Criar cobrança SPEI (México)",
+      title: "Criar cobrança SPEI (México) — em breve",
       description:
+        "EM BREVE: o SPEI está fora do ar na ZuckPay e a API responde 503, sem criar cobrança. Avise o usuário antes de usar e ofereça PIX. " +
         "Cria uma cobrança SPEI em pesos mexicanos (MXN) e retorna a CLABE de 18 dígitos para o pagador transferir de qualquer banco do México. " +
         "Requer conta ZuckPay com SPEI habilitado. Documento do pagador: RFC ou CURP. " +
         "SEMPRE informe external_id_client: é a chave de idempotência — a API reaproveita a cobrança pendente de mesmo valor de chave " +

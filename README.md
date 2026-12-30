@@ -5,7 +5,7 @@
 
   <h1>zuckpay-mcp</h1>
 
-  <p><strong>Servidor MCP oficial da ZuckPay</strong> — pagamentos PIX, SPEI e PayPal direto do seu assistente de IA</p>
+  <p><strong>Servidor MCP oficial da ZuckPay</strong> — pagamentos PIX direto do seu assistente de IA</p>
 
   <p>
     <a href="https://www.npmjs.com/package/zuckpay-mcp"><img src="https://img.shields.io/npm/v/zuckpay-mcp?color=cb3837&label=npm" alt="Versão no npm"></a>
@@ -24,7 +24,7 @@
 
 ---
 
-Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie cobranças PIX, SPEI (México) e PayPal, acompanhe vendas no cartão (Stripe e cartão nacional), consulte transações e saldo, e gerencie sua conta (produtos, cursos, assinaturas, infrações, indique&ganhe e mais) direto do seu assistente de IA (Claude Code, Claude Desktop, Cursor e qualquer cliente MCP).
+Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie cobranças PIX (SPEI e PayPal em breve), acompanhe vendas no cartão (Stripe e cartão nacional), consulte transações e saldo, e gerencie sua conta (produtos, cursos, assinaturas, infrações, indique&ganhe e mais) direto do seu assistente de IA (Claude Code, Claude Desktop, Cursor e qualquer cliente MCP).
 
 - **Node puro** — funciona com `npx`/`node`, sem Bun nem build extra.
 - **Seguro por padrão** — credenciais só via variáveis de ambiente, máscara de segredos em toda saída, sem ferramenta de saque, dados de cartão jamais trafegam pela IA.
@@ -46,9 +46,9 @@ Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie 
 | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `createPixCharge`      | Cria cobrança PIX (copia-e-cola + QR Code + checkout hospedado). Suporta idempotência, split, webhook e UTMs    |
 | `getTransactionStatus` | Consulta status por `transactionId` ou pelo seu `external_id_client` (PIX, SPEI e cartão)                       |
-| `createSpeiCashin`     | Cria cobrança SPEI em MXN, a partir de MX$ 20,00, e retorna a CLABE de 18 dígitos (México)                      |
-| `createPayPalOrder`    | Cria ordem PayPal em 25 moedas e retorna o link de aprovação                                                    |
-| `capturePayPalOrder`   | Captura a ordem depois que o pagador aprova                                                                     |
+| `createSpeiCashin`     | **Em breve.** Cria cobrança SPEI em MXN, a partir de MX$ 20,00, e retorna a CLABE de 18 dígitos (México)        |
+| `createPayPalOrder`    | **Em breve.** Cria ordem PayPal em 25 moedas e retorna o link de aprovação                                      |
+| `capturePayPalOrder`   | **Em breve.** Captura a ordem depois que o pagador aprova                                                       |
 | `getCardGateways`      | Mostra os gateways de cartão da conta — Stripe (internacional) e cartão nacional (BRL) — com as chaves públicas |
 | `listTransactions`     | Lista as transações da conta com filtros (status, tipo, método, período) e paginação por cursor                 |
 | `getBalance`           | Saldos da conta (disponível, bloqueado em liberação, total) e limites de saque                                  |
@@ -133,7 +133,7 @@ claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECR
 
 > "Qual o status da transação do pedido PEDIDO-4512?"
 
-> "Cria uma ordem PayPal de US$ 50 pro comprador Mike Ross, mike@email.com"
+> (em breve) "Cria uma ordem PayPal de US$ 50 pro comprador Mike Ross, mike@email.com"
 
 > "Lista minhas vendas de cartão pagas neste mês e diz quanto ainda está em liberação"
 
