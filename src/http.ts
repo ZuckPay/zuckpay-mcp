@@ -12,7 +12,8 @@
  * - Credencial só via header Basic; NUNCA em URL/query e NUNCA logada
  *   (o logger de acesso registra método/rota/status/duração/IP, mais nada).
  * - Rate limit por IP E por credencial (janela fixa), aplicado a TODAS as
- *   rotas, com 429 + Retry-After e teto de memória nos contadores.
+ *   rotas, com 429 + Retry-After e teto de memória nos contadores. Só a chamada
+ *   com token OAuth válido fica fora do limite por IP (vale o por credencial).
  * - Batch JSON-RPC recusado: a contagem do rate limit é por request HTTP, e
  *   um array no topo multiplicaria as chamadas por request (medido: 406x).
  * - Body limitado a 256 KB (413 acima disso), timeouts anti-slowloris e teto
@@ -166,12 +167,29 @@ function isPortSuffix(value: string): boolean {
  * fazíamos, entrega a chave do rate limit pro atacante: um valor diferente por
  * request zera a janela toda vez e ainda infla o mapa de contadores.
  *
+ * Com `realIp`, vale antes o `X-Real-IP`, que no Railway a própria borda grava
+ * com o IP de quem conectou, descartando o que o cliente mandar. Lá o último
+ * hop do X-Forwarded-For é a máquina da borda ("cliente, borda"):
+ * lendo só ele, todo mundo que entra pela mesma borda dividia um limite só.
+ *
  * Sem `trustProxy`, o único valor confiável é o socket.
  */
-export function clientIp(req: IncomingMessage, trustProxy: boolean, hops: number = 1): string {
+export function clientIp(
+  req: IncomingMessage,
+  trustProxy: boolean,
+  hops: number = 1,
+  realIp: boolean = false,
+): string {
   const socketIp = req.socket.remoteAddress ?? "unknown";
   if (!trustProxy) {
     return socketIp;
+  }
+  if (realIp) {
+    const header = req.headers["x-real-ip"];
+    const ip = typeof header === "string" ? normalizeForwardedHop(header) : undefined;
+    if (ip !== undefined) {
+      return ip;
+    }
   }
   const raw = req.headers["x-forwarded-for"];
   const chain = (Array.isArray(raw) ? raw.join(",") : (raw ?? ""))
@@ -257,6 +275,8 @@ interface HttpEnv {
   readonly enableWithdraw: boolean;
   readonly trustProxy: boolean;
   readonly trustProxyHops: number;
+  /** true no Railway: o IP do cliente vem no X-Real-IP (ver clientIp). */
+  readonly realIp: boolean;
   readonly rateLimit: number;
   readonly maxConnections: number;
   /** undefined = OAuth desligado (só Basic), como era antes. */
@@ -334,6 +354,10 @@ function loadHttpEnv(env: NodeJS.ProcessEnv = process.env): HttpEnv {
     enableWithdraw: (env.ZUCKPAY_ENABLE_WITHDRAW ?? "").trim().toLowerCase() === "true",
     trustProxy: (env.MCP_TRUST_PROXY ?? "").trim().toLowerCase() === "true",
     trustProxyHops,
+    // RAILWAY_ENVIRONMENT_ID é posta pelo próprio Railway em todo serviço. Fora
+    // dele, o X-Real-IP pode ter sido escrito pelo cliente e não é lido. Se um dia
+    // a Cloudflare entrar na frente do Railway, rever: o X-Real-IP será o dela.
+    realIp: (env.RAILWAY_ENVIRONMENT_ID ?? "") !== "",
     rateLimit,
     maxConnections,
     oauth: loadOAuthEnv(env),
@@ -374,9 +398,9 @@ async function handleMcpPost(
   httpEnv: HttpEnv,
   credentialLimiter: ReturnType<typeof createRateLimiter>,
   oauth: OAuthHandler | undefined,
+  bearer: ReturnType<OAuthHandler["resolveBearer"]>,
 ): Promise<void> {
   // Bearer (OAuth) tem prioridade quando o header é Bearer; senão, Basic como sempre.
-  const bearer = oauth?.resolveBearer(req.headers.authorization);
   const credentials =
     bearer !== undefined && bearer !== "invalid"
       ? bearer
@@ -543,7 +567,7 @@ export function startHttpServer(
     const started = Date.now();
     const method = req.method ?? "GET";
     const path = (req.url ?? "/").split("?")[0] ?? "/";
-    const ip = clientIp(req, httpEnv.trustProxy, httpEnv.trustProxyHops);
+    const ip = clientIp(req, httpEnv.trustProxy, httpEnv.trustProxyHops, httpEnv.realIp);
 
     res.on("finish", () => {
       console.error(
@@ -551,9 +575,19 @@ export function startHttpServer(
       );
     });
 
+    // Token OAuth válido = credencial já conferida na API, e o token só abre com
+    // a chave deste serviço. Claude e ChatGPT chamam de poucos IPs, divididos
+    // por todos os usuários deles: no limite por IP, um seller gastaria o limite
+    // do outro. Para esses vale o limite por credencial, em handleMcpPost.
+    const bearer =
+      oauth !== undefined && path === "/mcp" && method === "POST"
+        ? oauth.resolveBearer(req.headers.authorization)
+        : undefined;
+    const authenticated = bearer !== undefined && bearer !== "invalid";
+
     // Rate limit ANTES do roteamento: antes ele só cobria POST /mcp, então
     // /healthz e qualquer 404 aceitavam flood sem nenhum teto.
-    const verdict = limiter.check(ip);
+    const verdict = authenticated ? { ok: true, retryAfterSec: 0 } : limiter.check(ip);
     if (!verdict.ok) {
       jsonRpcError(res, 429, -32000, "Limite de requisições atingido. Tente novamente em breve.", {
         "Retry-After": String(verdict.retryAfterSec),
@@ -596,19 +630,21 @@ export function startHttpServer(
       return;
     }
 
-    void handleMcpPost(req, res, httpEnv, credentialLimiter, oauth).catch((err: unknown) => {
-      // Só o NOME do erro: o redactor por tenant vive dentro de handleMcpPost
-      // (é construído com as credenciais daquele request) e não existe aqui.
-      // Logar `err.message` sem ele é um caminho de vazamento de credencial —
-      // este catch é a rede de segurança, o diagnóstico útil já saiu redigido
-      // lá dentro.
-      console.error(
-        `[zuckpay-mcp:http] erro não tratado (${err instanceof Error ? err.name : "desconhecido"})`,
-      );
-      if (!res.headersSent) {
-        jsonRpcError(res, 500, -32603, "Erro interno do servidor.");
-      }
-    });
+    void handleMcpPost(req, res, httpEnv, credentialLimiter, oauth, bearer).catch(
+      (err: unknown) => {
+        // Só o NOME do erro: o redactor por tenant vive dentro de handleMcpPost
+        // (é construído com as credenciais daquele request) e não existe aqui.
+        // Logar `err.message` sem ele é um caminho de vazamento de credencial —
+        // este catch é a rede de segurança, o diagnóstico útil já saiu redigido
+        // lá dentro.
+        console.error(
+          `[zuckpay-mcp:http] erro não tratado (${err instanceof Error ? err.name : "desconhecido"})`,
+        );
+        if (!res.headersSent) {
+          jsonRpcError(res, 500, -32603, "Erro interno do servidor.");
+        }
+      },
+    );
   });
 
   // Anti-slowloris: headers em 10s, request completo em 60s.

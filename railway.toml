@@ -1,7 +1,9 @@
 # Deploy do serviço HTTP multi-tenant no Railway.
 # Variáveis a definir no dashboard do serviço:
-#   MCP_TRUST_PROXY=true            (Railway fica atrás de proxy — habilita X-Forwarded-For)
+#   MCP_TRUST_PROXY=true            (Railway fica atrás de proxy — habilita a leitura do IP real)
 #   MCP_RATE_LIMIT_PER_MINUTE=60    (opcional; padrão 60)
+#   MCP_PUBLIC_URL                  (liga o botão de conector; sempre junto com a de baixo)
+#   MCP_OAUTH_SECRET                (32+ caracteres aleatórios; trocar derruba quem já conectou)
 # NUNCA definir ZUCKPAY_CLIENT_ID/SECRET aqui: no modo HTTP cada tenant
 # manda a própria credencial via Authorization: Basic.
 
