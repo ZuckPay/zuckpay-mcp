@@ -4,6 +4,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não publicado]
 
+## [0.4.0] - 2027-01-01
+
 ### Alterado
 
 - **`external_id_client` agora é obrigatório** em `createPixCharge`,
