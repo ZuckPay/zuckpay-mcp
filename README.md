@@ -35,7 +35,7 @@ Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie 
 - **O que é:** servidor MCP oficial da ZuckPay, plataforma brasileira de tecnologia de pagamentos (PIX, cartão, checkout e API).
 - **Para quem:** quem usa Claude, Cursor ou outro cliente MCP e quer criar cobranças e consultar vendas e saldo por conversa.
 - **O que não faz, por segurança:** não cobra cartão (número e CVV nunca passam pela IA) e não faz saque, que é feito no painel.
-- **Licença:** MIT. **Pacote:** `npx -y zuckpay-mcp`. **Site:** https://www.zuckpay.com.br
+- **Licença:** MIT. **Pacote:** `npx -y zuckpay-mcp@latest`. **Site:** https://www.zuckpay.com.br
 - **Taxas e prazos da conta:** https://www.zuckpay.com.br/taxas/
 
 ## Tools
@@ -88,13 +88,13 @@ macOS e Linux:
 claude mcp add zuckpay \
   -e ZUCKPAY_CLIENT_ID=seu_client_id \
   -e ZUCKPAY_CLIENT_SECRET=seu_client_secret \
-  -- npx -y zuckpay-mcp
+  -- npx -y zuckpay-mcp@latest
 ```
 
 Windows, no Prompt de Comando (cmd) e em uma linha só:
 
 ```bat
-claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECRET=seu_client_secret -- npx -y zuckpay-mcp
+claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECRET=seu_client_secret -- npx -y zuckpay-mcp@latest
 ```
 
 > No PowerShell esse comando pode falhar: se o Claude Code foi instalado pelo npm, o PowerShell descarta o `--`.
@@ -108,7 +108,7 @@ claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECR
   "mcpServers": {
     "zuckpay": {
       "command": "npx",
-      "args": ["-y", "zuckpay-mcp"],
+      "args": ["-y", "zuckpay-mcp@latest"],
       "env": {
         "ZUCKPAY_CLIENT_ID": "seu_client_id",
         "ZUCKPAY_CLIENT_SECRET": "seu_client_secret"

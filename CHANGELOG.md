@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não publicado]
 
+### Alterado
+
+- Os comandos do README usam `zuckpay-mcp@latest`: sem isso, o `npx` pode continuar
+  abrindo uma versão antiga guardada no computador.
+
 ## [0.5.0] - 2027-01-01
 
 ### Adicionado
