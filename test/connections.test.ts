@@ -1,7 +1,11 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { createHash, randomBytes } from "node:crypto";
 import type { Server } from "node:http";
-import { createConnectionOnApi, startHttpServer } from "../src/http.js";
+import {
+  createConnectionOnApi,
+  startHttpServer,
+  verifyCredentialsAgainstApi,
+} from "../src/http.js";
 import type { ConnectionResult, CredentialVerdict } from "../src/oauth/server.js";
 import { createSealer } from "../src/oauth/seal.js";
 
@@ -144,11 +148,32 @@ describe("credencial própria de cada conexão", () => {
     }
   });
 
+  it("conta com lista de IPs recebe a orientação certa", async () => {
+    verifyCredentials.mockResolvedValue("ip_blocked");
+    const { res } = await connect();
+    expect(res.headers.get("location")).toBeNull();
+    expect(await res.text()).toContain("Funciona fora da minha lista de IPs");
+    expect(createConnection).not.toHaveBeenCalled();
+  });
+
   it("credencial que já é de conexão é usada direto", async () => {
     verifyCredentials.mockResolvedValue("ok");
     const { res, clientId } = await connect("zmcp_do_painel");
     expect(open((await exchange(res, clientId)).access_token).id).toBe("zmcp_do_painel");
     expect(createConnection).not.toHaveBeenCalled();
+  });
+});
+
+describe("verifyCredentialsAgainstApi", () => {
+  it("separa IP não autorizado de credencial errada", async () => {
+    const run = (status: number, body: string): Promise<CredentialVerdict> => {
+      vi.stubGlobal("fetch", async () => new Response(body, { status }));
+      return verifyCredentialsAgainstApi("https://api.test/conta", "a", "b");
+    };
+    expect(await run(403, '{"error":"IP_NOT_ALLOWED","message":"x"}')).toBe("ip_blocked");
+    expect(await run(403, '{"message":"x"}')).toBe("invalid");
+    expect(await run(401, '{"error":"INVALID_CREDENTIALS"}')).toBe("invalid");
+    expect(await run(200, "{}")).toBe("ok");
   });
 });
 

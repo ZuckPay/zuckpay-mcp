@@ -1,6 +1,6 @@
 {
   "name": "zuckpay-mcp",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "mcpName": "io.github.ZuckPay/zuckpay-mcp",
   "description": "Servidor MCP oficial da ZuckPay — crie cobranças PIX, SPEI e PayPal e consulte transações direto do seu assistente de IA.",
   "license": "MIT",

@@ -57,7 +57,8 @@ const MAX_REGISTER_BYTES = 16 * 1024;
 const MAX_REDIRECT_URIS = 5;
 const MAX_USED_CODES = 20_000;
 
-export type CredentialVerdict = "ok" | "invalid" | "unavailable";
+/** "ip_blocked" = credencial certa, mas a conta só aceita IPs da lista dela. */
+export type CredentialVerdict = "ok" | "invalid" | "ip_blocked" | "unavailable";
 
 /**
  * "unsupported" = a API ainda não tem o recurso (404): segue com a credencial do
@@ -547,6 +548,16 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
         v,
         csrf,
         "Client ID ou Client Secret incorretos. Confira no painel e tente de novo.",
+        choices,
+      );
+      return;
+    }
+    if (result === "ip_blocked") {
+      showForm(
+        res,
+        v,
+        csrf,
+        'Sua conta só aceita IPs autorizados. No painel, em ZuckPay MCP, crie uma conexão com a opção "Funciona fora da minha lista de IPs" e use os dados dela aqui.',
         choices,
       );
       return;
