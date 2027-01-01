@@ -6,6 +6,40 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
+- Os comandos do README usam `zuckpay-mcp@latest`: sem isso, o `npx` pode continuar
+  abrindo uma versão antiga guardada no computador.
+
+## [0.5.0] - 2027-01-01
+
+### Adicionado
+
+- **Limite por dia.** Na tela de autorização dá para definir a soma máxima das
+  cobranças em 24 horas. Quem confere é a API, por conexão. Uma cobrança repetida com
+  o mesmo `external_id_client` e valor conta uma vez só.
+
+## [0.4.1] - 2027-01-01
+
+### Corrigido
+
+- **Contas com lista de IPs.** A tela de autorização dizia que a credencial estava
+  errada. Agora explica que a conta só aceita IPs autorizados e como liberar uma
+  conexão no painel, sem abrir a conta inteira.
+
+## [0.4.0] - 2027-01-01
+
+### Alterado
+
+- **`external_id_client` agora é obrigatório** em `createPixCharge`,
+  `createSpeiCashin` e `createPayPalOrder`. Sem ele, repetir a chamada depois de
+  um erro podia criar uma segunda cobrança. Quem chama as tools por código
+  precisa passar a enviar o campo; a API em si não mudou.
+- **`splits` e `urlnoty` vêm desligados.** Quem usa precisa liberar na conexão:
+  `ZUCKPAY_ALLOW_SPLITS=true` no modo local, a opção na tela de autorização no
+  OAuth, ou o header `X-ZuckPay-MCP-Allow-Splits: true` com `Basic`. Conexões OAuth
+  já feitas continuam criando cobranças, mas sem divisão até reconectar.
+- `createPixCharge` mostra no resultado a divisão da venda e a URL do aviso de
+  pagamento, para o usuário conferir.
+
 - **SPEI e PayPal marcados como "em breve"** no README, no guia da API e na descrição
   das ferramentas. A API está sem os dois e responde 503, sem criar cobrança. As
   ferramentas continuam registradas e voltam a funcionar junto com a API.
@@ -17,6 +51,20 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   política de segurança da página só ganhou `img-src data:`, para o logo embutido.
 
 ### Adicionado
+
+- **Limites por conexão**, definidos pelo dono da conta fora da conversa: somente
+  leitura, valor máximo por cobrança em reais e divisão da venda.
+- **Uma credencial por conexão OAuth.** O token deixa de carregar o Client Secret do
+  dono: leva uma credencial só daquela conexão, com os limites conferidos pela API e
+  cancelável no painel sem afetar as outras. Se a API ainda não tiver o recurso, a
+  conexão funciona como antes. Conexões já feitas mudam ao reconectar.
+- **Registro de ações no modo hospedado**: uma linha por tool chamada, sem
+  argumentos nem dados do comprador, e com a credencial só como hash.
+- **Origem da chamada.** O MCP informa à API qual assistente fez a chamada, nos
+  headers `X-ZuckPay-Source`, `X-ZuckPay-Channel`, `X-ZuckPay-Agent` e
+  `X-ZuckPay-Agent-Version`. O nome é declarado pelo aplicativo: serve para
+  rastrear, não para autorizar. O corpo da cobrança não muda, e nada da conversa
+  nem dos dados do comprador é enviado nesses headers.
 
 - **Conexão pelo botão de conector (OAuth) no modo HTTP.** O Claude e outros
   clientes que só sabem OAuth agora conseguem conectar em `/mcp`: o seller clica

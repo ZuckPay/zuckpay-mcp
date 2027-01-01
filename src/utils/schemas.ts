@@ -87,7 +87,7 @@ export const externalIdSchema = z
     message: "Use apenas letras, números, ponto, hífen, underline e dois-pontos.",
   })
   .describe(
-    "ID externo do seu sistema (ex: ORDER-123). Garante idempotência: repetir o mesmo ID retorna a mesma cobrança pendente.",
+    "ID do pedido no seu sistema (ex: PEDIDO-123). Sem um, crie um ID único para este pedido e mostre ao usuário. Garante idempotência: repetir o mesmo ID retorna a mesma cobrança pendente.",
   );
 
 export const descricaoSchema = (max: number) =>

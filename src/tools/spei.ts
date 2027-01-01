@@ -34,7 +34,7 @@ export const createSpeiCashinShape = {
     min: 20,
     description: "Valor em pesos mexicanos (MXN), mínimo MX$ 20,00",
   }),
-  external_id_client: externalIdSchema.optional(),
+  external_id_client: externalIdSchema,
 };
 
 export const createSpeiCashinSchema = z.object(createSpeiCashinShape).strict();
@@ -48,10 +48,8 @@ async function handleCreateSpeiCashin(client: ZuckPayClient, args: unknown): Pro
       documento: input.documento,
       email: input.email,
       valor: input.valor,
+      external_id_client: input.external_id_client,
     };
-    if (input.external_id_client !== undefined) {
-      body.external_id_client = input.external_id_client;
-    }
 
     const response = await client.post("/v3/spei/cashin", body);
 
@@ -82,14 +80,7 @@ async function handleCreateSpeiCashin(client: ZuckPayClient, args: unknown): Pro
     lines.push(`• Valor: ${charged}`);
     const warning = reused ? reusedAmountWarning(requested, charged) : undefined;
     if (warning !== undefined) lines.push(warning);
-    if (input.external_id_client !== undefined) {
-      lines.push(`• ID externo: ${input.external_id_client}`);
-    } else {
-      lines.push(
-        "• ID externo: (nenhum) — esta cobrança NÃO tem proteção contra duplicidade. " +
-          "Se a chamada falhar ou demorar, não repita sem antes conferir em getTransactionStatus.",
-      );
-    }
+    lines.push(`• ID externo: ${input.external_id_client}`);
     if (clabe !== undefined) {
       lines.push("", "CLABE para transferência (18 dígitos):", "```", clabe, "```");
       lines.push("Envie a CLABE ao pagador — ele transfere de qualquer banco mexicano via SPEI.");
@@ -109,7 +100,7 @@ export function registerSpeiTools(server: McpServer, client: ZuckPayClient): voi
         "EM BREVE: o SPEI está fora do ar na ZuckPay e a API responde 503, sem criar cobrança. Avise o usuário antes de usar e ofereça PIX. " +
         "Cria uma cobrança SPEI em pesos mexicanos (MXN) e retorna a CLABE de 18 dígitos para o pagador transferir de qualquer banco do México. " +
         "Requer conta ZuckPay com SPEI habilitado. Documento do pagador: RFC ou CURP. " +
-        "SEMPRE informe external_id_client: é a chave de idempotência — a API reaproveita a cobrança pendente de mesmo valor de chave " +
+        "external_id_client é OBRIGATÓRIO: é a chave de idempotência — a API reaproveita a cobrança pendente de mesmo valor de chave " +
         "em vez de criar uma segunda. Se precisar repetir a chamada após erro ou timeout, REUSE exatamente o mesmo external_id_client.",
       inputSchema: createSpeiCashinShape,
       annotations: {

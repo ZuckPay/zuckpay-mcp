@@ -35,7 +35,7 @@ Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie 
 - **O que é:** servidor MCP oficial da ZuckPay, plataforma brasileira de tecnologia de pagamentos (PIX, cartão, checkout e API).
 - **Para quem:** quem usa Claude, Cursor ou outro cliente MCP e quer criar cobranças e consultar vendas e saldo por conversa.
 - **O que não faz, por segurança:** não cobra cartão (número e CVV nunca passam pela IA) e não faz saque, que é feito no painel.
-- **Licença:** MIT. **Pacote:** `npx -y zuckpay-mcp`. **Site:** https://www.zuckpay.com.br
+- **Licença:** MIT. **Pacote:** `npx -y zuckpay-mcp@latest`. **Site:** https://www.zuckpay.com.br
 - **Taxas e prazos da conta:** https://www.zuckpay.com.br/taxas/
 
 ## Tools
@@ -44,7 +44,7 @@ Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie 
 
 | Tool                   | O que faz                                                                                                       |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `createPixCharge`      | Cria cobrança PIX (copia-e-cola + QR Code + checkout hospedado). Suporta idempotência, split, webhook e UTMs    |
+| `createPixCharge`      | Cria cobrança PIX (copia-e-cola + QR Code + checkout hospedado). Exige ID externo; aceita split, webhook e UTMs |
 | `getTransactionStatus` | Consulta status por `transactionId` ou pelo seu `external_id_client` (PIX, SPEI e cartão)                       |
 | `createSpeiCashin`     | **Em breve.** Cria cobrança SPEI em MXN, a partir de MX$ 20,00, e retorna a CLABE de 18 dígitos (México)        |
 | `createPayPalOrder`    | **Em breve.** Cria ordem PayPal em 25 moedas e retorna o link de aprovação                                      |
@@ -88,13 +88,13 @@ macOS e Linux:
 claude mcp add zuckpay \
   -e ZUCKPAY_CLIENT_ID=seu_client_id \
   -e ZUCKPAY_CLIENT_SECRET=seu_client_secret \
-  -- npx -y zuckpay-mcp
+  -- npx -y zuckpay-mcp@latest
 ```
 
 Windows, no Prompt de Comando (cmd) e em uma linha só:
 
 ```bat
-claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECRET=seu_client_secret -- npx -y zuckpay-mcp
+claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECRET=seu_client_secret -- npx -y zuckpay-mcp@latest
 ```
 
 > No PowerShell esse comando pode falhar: se o Claude Code foi instalado pelo npm, o PowerShell descarta o `--`.
@@ -108,7 +108,7 @@ claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECR
   "mcpServers": {
     "zuckpay": {
       "command": "npx",
-      "args": ["-y", "zuckpay-mcp"],
+      "args": ["-y", "zuckpay-mcp@latest"],
       "env": {
         "ZUCKPAY_CLIENT_ID": "seu_client_id",
         "ZUCKPAY_CLIENT_SECRET": "seu_client_secret"
@@ -120,12 +120,15 @@ claude mcp add zuckpay -e ZUCKPAY_CLIENT_ID=seu_client_id -e ZUCKPAY_CLIENT_SECR
 
 ### Variáveis de ambiente
 
-| Variável                  | Obrigatória | Descrição                                                                               |
-| ------------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| `ZUCKPAY_CLIENT_ID`       | ✅          | Client ID da integração                                                                 |
-| `ZUCKPAY_CLIENT_SECRET`   | ✅          | Client Secret da integração                                                             |
-| `ZUCKPAY_ENABLE_WITHDRAW` | —           | Sem efeito desde a 0.3.1: só mostra um aviso (veja [Segurança](#segurança))             |
-| `ZUCKPAY_BASE_URL`        | —           | Override da base da API (somente `https://`; padrão `https://www.zuckpay.com.br/conta`) |
+| Variável                  | Obrigatória | Descrição                                                                                                               |
+| ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `ZUCKPAY_CLIENT_ID`       | ✅          | Client ID da integração                                                                                                 |
+| `ZUCKPAY_CLIENT_SECRET`   | ✅          | Client Secret da integração                                                                                             |
+| `ZUCKPAY_READ_ONLY`       | —           | `true` = só consultas: nenhuma cobrança pode ser criada                                                                 |
+| `ZUCKPAY_MAX_CHARGE_BRL`  | —           | Valor máximo por cobrança, em reais (ex.: `500` ou `500,00`). Com ele, só cobranças em reais                            |
+| `ZUCKPAY_ALLOW_SPLITS`    | —           | `true` = permite dividir a venda com outras contas (`splits`) e avisar outro endereço (`urlnoty`). Desligado por padrão |
+| `ZUCKPAY_ENABLE_WITHDRAW` | —           | Sem efeito desde a 0.3.1: só mostra um aviso (veja [Segurança](#segurança))                                             |
+| `ZUCKPAY_BASE_URL`        | —           | Override da base da API (somente `https://`; padrão `https://www.zuckpay.com.br/conta`)                                 |
 
 ## Exemplos de uso
 
@@ -164,6 +167,8 @@ O MCP **acompanha** as vendas de cartão, mas **não cria** cobrança de cartão
 - **Credenciais**: aceitas SOMENTE via variáveis de ambiente — nunca por argumento de linha de comando (vazaria na lista de processos) nem por parâmetro de tool. A autenticação vai apenas no header `Authorization: Basic`, jamais no corpo JSON.
 - **Máscara de segredos**: toda string que sai do processo (resultado de tool, erro, log em stderr) passa por um redactor que mascara o client_id, o client_secret e a forma base64 de ambos.
 - **Sem saque pela IA**: desde a 0.3.1 a tool `createPixWithdraw` não é registrada, nem com `ZUCKPAY_ENABLE_WITHDRAW=true`. O saque exige o PIN do vendedor, e o PIN não deve passar pela conversa do assistente. Saques são feitos no painel da ZuckPay.
+- **Limites por conexão**: o dono da conta escolhe, fora da conversa, se a conexão é só de consulta, o valor máximo por cobrança e por dia e se pode dividir a venda. O assistente não consegue mudar. Dividir a venda (`splits`) e avisar outro endereço (`urlnoty`) vêm **desligados**. No OAuth e nas conexões criadas no painel, a API confere esses limites. Com a chave principal da conta, são uma trava só do MCP, sem limite por dia.
+- **Registro de ações (modo hospedado)**: cada tool chamada gera uma linha no log do serviço com horário, tool, assistente, IP, resultado e ID da transação. A credencial entra só como hash. Nunca entram argumentos, dados do comprador nem a conversa.
 - **Cartão**: a cobrança direta de cartão **não existe** neste MCP por design — PAN/CVV nunca devem passar pelo contexto de um LLM (PCI DSS). Só as chaves públicas são expostas; a cobrança acontece no checkout hospedado.
 - **Sem retry em dinheiro**: requisições POST nunca são repetidas automaticamente; só as consultas (GET) são refeitas, uma única vez e apenas em falha de rede.
 - **PII do comprador em barreira dupla**: o servidor já devolve nome/e-mail/CPF/telefone mascarados; ainda assim, `listInfractions`, `listSubscriptions`, `getReferralStats` e `listIntegrationKeys` varrem cada resposta atrás de PII crua (`assertNoRawPii`) e **falham em vez de vazar** se o backend algum dia regredir. Campos como `refund_token` e `client_secret` são bloqueados por nome.
@@ -212,6 +217,9 @@ powershell -NoProfile -Command "[Convert]::ToBase64String([Text.Encoding]::UTF8.
 claude mcp add --transport http zuckpay https://mcp.zuckpay.com.br/mcp --header "Authorization: Basic COLE_AQUI"
 ```
 
+Limites da conexão, em headers opcionais na configuração do cliente (valor inválido recusa a chamada):
+`X-ZuckPay-MCP-Read-Only: true`, `X-ZuckPay-MCP-Max-Charge: 500` e `X-ZuckPay-MCP-Allow-Splits: true`.
+
 > Base64 não é criptografia: quem tiver esse valor tem a sua credencial. Trate como senha.
 
 ### Conectar pelo botão de conector (OAuth)
@@ -222,7 +230,8 @@ só sabem conectar por OAuth. Quando o serviço é publicado com `MCP_PUBLIC_URL
 
 1. Cole `https://mcp.zuckpay.com.br/mcp` e clique em **Vincular**.
 2. Abre uma página da ZuckPay. Cole o seu **Client ID** e o seu **Client Secret** (painel,
-   Desenvolvedores › Credenciais API) e clique em **Autorizar acesso**.
+   Desenvolvedores › Credenciais API), escolha os limites e clique em **Autorizar acesso**.
+   Para mudar os limites depois, desconecte e conecte de novo.
 3. Pronto. O Claude volta conectado e renova o acesso sozinho.
 
 Como funciona por dentro, e o que isto garante:
@@ -238,8 +247,11 @@ Como funciona por dentro, e o que isto garante:
   `localhost`). Qualquer outro `redirect_uri` é recusado no registro. É isso que impede
   desviar o código para um site de terceiro.
 - O formulário tem proteção contra CSRF e limite de tentativas por IP e por Client ID.
-- **Revogar o acesso:** como não há banco, a revogação é trocar as credenciais da API no
-  painel ZuckPay. O token deixa de funcionar na hora.
+- **Revogar o acesso:** cada conexão recebe uma credencial própria, com os limites que você
+  marcou. Cancele-a em **ZuckPay MCP** no painel e só aquele assistente perde o acesso, na
+  hora. Trocar as credenciais da API também derruba todas as conexões feitas com elas.
+- **Conta com lista de IPs:** o serviço hospedado não tem IP fixo. No painel, crie uma conexão
+  com **Funciona fora da minha lista de IPs** e use os dados dela na tela de autorização.
 
 Variáveis para hospedar o seu próprio serviço HTTP, todas opcionais:
 

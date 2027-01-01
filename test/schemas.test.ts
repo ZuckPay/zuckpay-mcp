@@ -14,6 +14,7 @@ const validPix = {
   email: "cliente@example.com",
   telefone: "(11) 99999-8888",
   valor: 49.9,
+  external_id_client: "PEDIDO-1",
 };
 
 describe("createPixChargeSchema", () => {
@@ -89,6 +90,7 @@ describe("getTransactionStatusSchema", () => {
 
 describe("createSpeiCashinSchema", () => {
   const validSpei = {
+    external_id_client: "PEDIDO-1",
     nome: "Pagador Mexicano",
     documento: "GODE561231GR8",
     email: "pagador@example.mx",
@@ -114,6 +116,7 @@ describe("createSpeiCashinSchema", () => {
 
 describe("createPayPalOrderSchema", () => {
   const validOrder = {
+    external_id_client: "PEDIDO-1",
     nome: "Comprador Teste",
     email: "comprador@example.com",
     valor: 100.5,

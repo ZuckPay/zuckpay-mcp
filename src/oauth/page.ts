@@ -18,7 +18,15 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export interface PermissionChoices {
+  readonly readOnly: boolean;
+  readonly maxCharge: string;
+  readonly maxDaily: string;
+  readonly allowSharing: boolean;
+}
+
 export interface AuthorizePageInput {
+  readonly choices?: PermissionChoices;
   readonly appName: string;
   readonly redirectHost: string;
   readonly formToken: string;
@@ -81,6 +89,11 @@ background:linear-gradient(135deg,#f0283a,#c8101f);box-shadow:0 12px 28px -10px 
 button:hover{transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 16px 32px -10px rgba(225,29,46,.85)}
 button:active{transform:none}
 button:focus-visible{outline:3px solid rgba(255,255,255,.5);outline-offset:2px}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;font-size:13.5px;line-height:1.45;font-weight:500;color:#dcdde8;cursor:pointer}
+.opt input{flex:0 0 auto;width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:#e11d2e}
+.opt small,.hint{display:block;font-size:12px;line-height:1.5;color:#8e90a3}
+.hint{margin:6px 0 0}
+.plain{padding-left:14px}
 .help{margin:14px 0 0;text-align:center;font-size:12.5px;line-height:1.6;color:#8e90a3}
 .help a{color:#ff8a94;text-decoration:none;font-weight:600}
 .help a:hover{text-decoration:underline}
@@ -123,6 +136,12 @@ export function renderAuthorizePage(input: AuthorizePageInput): string {
   const claude = isClaude(input.redirectHost);
   const who = claude ? "o Claude" : escapeHtml(input.appName);
   const appMark = claude ? CLAUDE_MARK : APP_MARK;
+  const choices = input.choices ?? {
+    readOnly: false,
+    maxCharge: "",
+    maxDaily: "",
+    allowSharing: false,
+  };
   const error =
     input.error === undefined
       ? ""
@@ -137,7 +156,7 @@ export function renderAuthorizePage(input: AuthorizePageInput): string {
 <section class="perm" aria-label="Permissões">
 <h2>O que ${who} poderá fazer</h2>
 <ul>
-<li>${ICON_OK}<span>Criar cobranças PIX</span></li>
+<li>${ICON_OK}<span>Criar cobranças PIX, dentro dos limites que você escolher abaixo</span></li>
 <li>${ICON_OK}<span>Ver vendas, saldo, produtos e assinaturas</span></li>
 <li class="no">${ICON_NO}<span>Fazer saques ou mexer no seu dinheiro. Isso só pelo painel, com o seu PIN.</span></li>
 </ul>
@@ -149,9 +168,19 @@ ${error}
 <div class="field">${ICON_USER}<input id="cid" name="client_id" required maxlength="256" autocomplete="off" spellcheck="false" placeholder="Cole o seu Client ID"></div>
 <label for="sec">Client Secret</label>
 <div class="field">${ICON_KEY}<input id="sec" name="client_secret" type="password" required maxlength="256" autocomplete="off" spellcheck="false" placeholder="Cole o seu Client Secret"></div>
+<section class="perm" aria-label="Limites">
+<h2>Seus limites</h2>
+<label class="opt"><input type="checkbox" name="read_only" value="true"${choices.readOnly ? " checked" : ""}><span>Só consultar<small>Não cria nenhuma cobrança.</small></span></label>
+<label class="opt"><input type="checkbox" name="allow_splits" value="true"${choices.allowSharing ? " checked" : ""}><span>Permitir dividir a venda com outras contas<small>Também libera avisar outro endereço quando o pagamento cair. Deixe desmarcado se não usa.</small></span></label>
+<label for="max">Valor máximo por cobrança, em reais</label>
+<input class="plain" id="max" name="max_charge" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex.: 500,00" value="${escapeHtml(choices.maxCharge)}">
+<label for="day">Valor máximo por dia, em reais</label>
+<input class="plain" id="day" name="max_daily" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex.: 2000,00" value="${escapeHtml(choices.maxDaily)}">
+<p class="hint">Em branco, não há máximo.</p>
+</section>
 <button type="submit">Autorizar acesso</button>
 </form>
-<p class="help">Não tem as chaves? Gere em <a href="${CREDENTIALS_URL}" target="_blank" rel="noopener noreferrer">Desenvolvedores &rsaquo; Credenciais API</a>. O acesso vale até você trocar as credenciais no painel.</p>
+<p class="help">Não tem as chaves? Gere em <a href="${CREDENTIALS_URL}" target="_blank" rel="noopener noreferrer">Desenvolvedores &rsaquo; Credenciais API</a>. Para tirar o acesso, cancele a conexão em ZuckPay MCP, no painel.</p>
 <p class="safe">${ICON_LOCK}<span>Conexão segura. O Client Secret não fica salvo em texto.</span></p>
 <p class="ret">Depois de autorizar, você volta para ${escapeHtml(input.redirectHost)}</p>
 </main></body></html>`;
