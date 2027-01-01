@@ -25,6 +25,7 @@ const CONFIG: Config = Object.freeze({
   clientSecret: "secret_teste_ABCDEF",
   baseUrl: "https://api.exemplo.com.br/conta",
   enableWithdraw: false,
+  permissions: { readOnly: false, allowSharing: true },
 });
 const BASIC = `Basic ${Buffer.from(`${CONFIG.clientId}:${CONFIG.clientSecret}`).toString("base64")}`;
 

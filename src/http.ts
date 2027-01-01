@@ -50,7 +50,13 @@ import { registerPrompts } from "./prompts/index.js";
 import { registerDocsResource } from "./resources/docs.js";
 import { registerAllTools } from "./tools/index.js";
 import { sanitizeText, ZuckPayApiError } from "./utils/errors.js";
-import { originFromUserAgent } from "./utils/origin.js";
+import { originFromUserAgent, type ClientOrigin } from "./utils/origin.js";
+import {
+  DEFAULT_PERMISSIONS,
+  parsePermissions,
+  PermissionConfigError,
+  type Permissions,
+} from "./permissions.js";
 import { createRateLimiter, MAX_RATE_LIMIT_KEYS } from "./rate-limit.js";
 
 export const MAX_BODY_BYTES = 256 * 1024;
@@ -393,6 +399,20 @@ export function credentialKey(clientId: string): string {
   return createHash("sha256").update(clientId).digest("base64url").slice(0, 22);
 }
 
+/** Um header repetido ou inválido recusa a chamada, em vez de afrouxar a trava. */
+function permissionsFromHeaders(req: IncomingMessage): Permissions {
+  const read = (name: string): string | undefined => {
+    // eslint-disable-next-line security/detect-object-injection -- `name` é literal do nosso código
+    const value = req.headers[name];
+    return Array.isArray(value) ? value.join(",") : value;
+  };
+  return parsePermissions({
+    readOnly: read("x-zuckpay-mcp-read-only"),
+    maxCharge: read("x-zuckpay-mcp-max-charge"),
+    allowSharing: read("x-zuckpay-mcp-allow-splits"),
+  });
+}
+
 async function handleMcpPost(
   req: IncomingMessage,
   res: ServerResponse,
@@ -400,6 +420,7 @@ async function handleMcpPost(
   credentialLimiter: ReturnType<typeof createRateLimiter>,
   oauth: OAuthHandler | undefined,
   bearer: ReturnType<OAuthHandler["resolveBearer"]>,
+  ip: string,
 ): Promise<void> {
   // Bearer (OAuth) tem prioridade quando o header é Bearer; senão, Basic como sempre.
   const credentials =
@@ -486,7 +507,23 @@ async function handleMcpPost(
     return;
   }
 
+  // OAuth: o dono da conta escolheu na tela. Basic: na configuração do cliente.
+  let permissions: Permissions;
+  try {
+    permissions =
+      bearer !== undefined && bearer !== "invalid"
+        ? (bearer.permissions ?? DEFAULT_PERMISSIONS)
+        : permissionsFromHeaders(req);
+  } catch (err) {
+    if (err instanceof PermissionConfigError) {
+      jsonRpcError(res, 400, -32600, `Permissões da conexão: ${err.message}`);
+      return;
+    }
+    throw err;
+  }
+
   const config: Config = Object.freeze({
+    permissions,
     clientId: credentials.clientId,
     clientSecret: credentials.clientSecret,
     baseUrl: httpEnv.baseUrl,
@@ -494,14 +531,19 @@ async function handleMcpPost(
   });
   // Stateless: o clientInfo do `initialize` chegou em OUTRO request. Por OAuth, o
   // nome vem do registro do aplicativo (dentro do token); por Basic, do User-Agent.
-  const origin =
+  const declared =
     bearer !== undefined && bearer !== "invalid"
       ? { name: bearer.appName }
       : originFromUserAgent(req.headers["user-agent"]);
-  const client = createClient(config, () => ({ channel: "hosted", ...origin }));
+  const origin: ClientOrigin = { channel: "hosted", ...declared };
+  const client = createClient(config, () => origin);
 
   const server = new McpServer({ name: "zuckpay-mcp", version: VERSION });
-  registerAllTools(server, client, config);
+  registerAllTools(server, client, config, {
+    credential: credentialKey(credentials.clientId),
+    ip,
+    origin,
+  });
   registerDocsResource(server);
   registerPrompts(server);
 
@@ -637,7 +679,7 @@ export function startHttpServer(
       return;
     }
 
-    void handleMcpPost(req, res, httpEnv, credentialLimiter, oauth, bearer).catch(
+    void handleMcpPost(req, res, httpEnv, credentialLimiter, oauth, bearer, ip).catch(
       (err: unknown) => {
         // Só o NOME do erro: o redactor por tenant vive dentro de handleMcpPost
         // (é construído com as credenciais daquele request) e não existe aqui.

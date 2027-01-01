@@ -10,6 +10,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   `createSpeiCashin` e `createPayPalOrder`. Sem ele, repetir a chamada depois de
   um erro podia criar uma segunda cobrança. Quem chama as tools por código
   precisa passar a enviar o campo; a API em si não mudou.
+- **`splits` e `urlnoty` vêm desligados.** Quem usa precisa liberar na conexão:
+  `ZUCKPAY_ALLOW_SPLITS=true` no modo local, a opção na tela de autorização no
+  OAuth, ou o header `X-ZuckPay-MCP-Allow-Splits: true` com `Basic`. Conexões OAuth
+  já feitas continuam criando cobranças, mas sem divisão até reconectar.
 - `createPixCharge` mostra no resultado a divisão da venda e a URL do aviso de
   pagamento, para o usuário conferir.
 
@@ -25,6 +29,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
+- **Limites por conexão**, definidos pelo dono da conta fora da conversa: somente
+  leitura, valor máximo por cobrança em reais e divisão da venda.
+- **Registro de ações no modo hospedado**: uma linha por tool chamada, sem
+  argumentos nem dados do comprador, e com a credencial só como hash.
 - **Origem da chamada.** O MCP informa à API qual assistente fez a chamada, nos
   headers `X-ZuckPay-Source`, `X-ZuckPay-Channel`, `X-ZuckPay-Agent` e
   `X-ZuckPay-Agent-Version`. O nome é declarado pelo aplicativo: serve para

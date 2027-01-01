@@ -14,6 +14,7 @@
 import { Buffer } from "node:buffer";
 import { VERSION, type Config } from "./config.js";
 import { NetworkError, TimeoutError, ZuckPayApiError, sanitizeText } from "./utils/errors.js";
+import { assertPostAllowed, DEFAULT_PERMISSIONS } from "./permissions.js";
 import { pickString } from "./utils/format.js";
 import { originHeaders, type OriginResolver } from "./utils/origin.js";
 import { createRedactor, type Redactor } from "./utils/redact.js";
@@ -65,6 +66,7 @@ function extractApiCode(parsed: unknown): string | undefined {
 }
 
 export function createClient(config: Config, origin?: OriginResolver): ZuckPayClient {
+  const permissions = config.permissions ?? DEFAULT_PERMISSIONS;
   const redact = createRedactor([config.clientId, config.clientSecret]);
   const authHeader =
     "Basic " + Buffer.from(`${config.clientId}:${config.clientSecret}`, "utf8").toString("base64");
@@ -168,7 +170,10 @@ export function createClient(config: Config, origin?: OriginResolver): ZuckPayCl
   }
 
   return {
-    post: (path, body) => request("POST", path, { body }),
+    post: async (path, body) => {
+      assertPostAllowed(permissions, path, body);
+      return request("POST", path, { body });
+    },
     get: (path, query) => request("GET", path, { query, retryOnNetworkError: true }),
     redact,
   };

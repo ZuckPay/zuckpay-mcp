@@ -21,7 +21,9 @@ Este servidor foi desenhado com as seguintes invariantes — qualquer quebra del
 4. Requisições POST (que movimentam dinheiro) jamais são repetidas automaticamente.
 5. Não existe tool de saque: ela não é registrada, nem com `ZUCKPAY_ENABLE_WITHDRAW=true`.
 6. Dados de cartão (PAN/CVV) não trafegam por este servidor em hipótese alguma.
-7. O processo não usa `eval`, `child_process`, nem escreve em disco; é 100% stateless.
+7. Os limites da conexão (somente leitura, valor máximo, divisão da venda) são conferidos no código, antes de cada POST, e nenhum parâmetro de tool os altera.
+8. O registro de ações nunca contém argumentos, dados do comprador, credencial nem token.
+9. O processo não usa `eval`, `child_process`, nem escreve em disco; é 100% stateless.
 
 ## Escopo
 

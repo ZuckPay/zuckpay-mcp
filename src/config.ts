@@ -8,6 +8,8 @@
  *   (gotcha clássico de .env editado no Windows).
  */
 
+import { parsePermissions, PermissionConfigError, type Permissions } from "./permissions.js";
+
 // Hardcoded (não lida do package.json) porque o estágio final do Dockerfile
 // só copia dist/ — package.json não está disponível em runtime no container.
 // Atualizar junto com "version" no package.json a cada release: esqueceram no
@@ -18,6 +20,8 @@ export const VERSION = "0.3.2";
 export const DEFAULT_BASE_URL = "https://www.zuckpay.com.br/conta";
 
 export interface Config {
+  /** Ausente = padrão seguro (DEFAULT_PERMISSIONS). */
+  readonly permissions?: Permissions;
   readonly clientId: string;
   readonly clientSecret: string;
   readonly baseUrl: string;
@@ -109,5 +113,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const baseUrl = resolveBaseUrl(env);
   const enableWithdraw = (env.ZUCKPAY_ENABLE_WITHDRAW ?? "").trim().toLowerCase() === "true";
 
-  return Object.freeze({ clientId, clientSecret, baseUrl, enableWithdraw });
+  let permissions: Permissions;
+  try {
+    permissions = parsePermissions({
+      readOnly: env.ZUCKPAY_READ_ONLY,
+      maxCharge: env.ZUCKPAY_MAX_CHARGE_BRL,
+      allowSharing: env.ZUCKPAY_ALLOW_SPLITS,
+    });
+  } catch (err) {
+    if (err instanceof PermissionConfigError) {
+      throw new ConfigError(
+        `ZUCKPAY_READ_ONLY, ZUCKPAY_MAX_CHARGE_BRL ou ZUCKPAY_ALLOW_SPLITS: ${err.message}`,
+      );
+    }
+    throw err;
+  }
+
+  return Object.freeze({ clientId, clientSecret, baseUrl, enableWithdraw, permissions });
 }

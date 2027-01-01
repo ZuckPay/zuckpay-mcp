@@ -35,8 +35,15 @@
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import {
+  parsePermissions,
+  PermissionConfigError,
+  permissionsFromToken,
+  permissionsToToken,
+  type Permissions,
+} from "../permissions.js";
 import { createRateLimiter } from "../rate-limit.js";
-import { renderAuthorizePage, renderErrorPage } from "./page.js";
+import { renderAuthorizePage, renderErrorPage, type PermissionChoices } from "./page.js";
 import { createRedirectPolicy, describeRedirect } from "./redirect.js";
 import { createSealer, type Sealer } from "./seal.js";
 
@@ -70,6 +77,8 @@ export interface BearerCredentials {
   readonly clientSecret: string;
   /** Nome que o aplicativo declarou ao se registrar (ex.: "Claude"). */
   readonly appName?: string;
+  /** O que o dono da conta liberou na tela de autorização. */
+  readonly permissions?: Permissions;
 }
 
 export interface OAuthHandler {
@@ -390,6 +399,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
     v: ValidatedAuthorize,
     csrf: string,
     error?: string,
+    choices?: PermissionChoices,
   ): void {
     const formToken = sealer.seal(
       "form",
@@ -400,6 +410,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
       appName: v.appName,
       redirectHost: describeRedirect(v.redirectUri),
       formToken,
+      ...(choices === undefined ? {} : { choices }),
       ...(error === undefined ? {} : { error }),
     });
     sendHtml(res, error === undefined ? 200 : 401, html, csrfCookie(csrf));
@@ -466,6 +477,27 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
 
     const clientId = (form.get("client_id") ?? "").trim();
     const clientSecret = (form.get("client_secret") ?? "").trim();
+    // Se algo der errado, a tela volta com as MESMAS escolhas: perder um "só
+    // consultar" aqui daria mais acesso do que a pessoa marcou.
+    const choices: PermissionChoices = {
+      readOnly: form.get("read_only") === "true",
+      maxCharge: (form.get("max_charge") ?? "").slice(0, 20),
+      allowSharing: form.get("allow_splits") === "true",
+    };
+    let permissions: Permissions;
+    try {
+      permissions = parsePermissions({
+        readOnly: String(choices.readOnly),
+        maxCharge: choices.maxCharge,
+        allowSharing: String(choices.allowSharing),
+      });
+    } catch (err) {
+      if (err instanceof PermissionConfigError) {
+        showForm(res, v, csrf, err.message, choices);
+        return;
+      }
+      throw err;
+    }
     const shape =
       clientId !== "" &&
       clientSecret !== "" &&
@@ -474,7 +506,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
       // eslint-disable-next-line no-control-regex -- rejeitar espaço/controle é o objetivo
       !/[\u0000-\u0020\u007f]/.test(clientId + clientSecret);
     if (!shape) {
-      showForm(res, v, csrf, "Preencha o Client ID e o Client Secret, sem espaços.");
+      showForm(res, v, csrf, "Preencha o Client ID e o Client Secret, sem espaços.", choices);
       return;
     }
 
@@ -496,11 +528,18 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
         v,
         csrf,
         "Client ID ou Client Secret incorretos. Confira no painel e tente de novo.",
+        choices,
       );
       return;
     }
     if (result === "unavailable") {
-      showForm(res, v, csrf, "Não consegui falar com a ZuckPay agora. Tente de novo em instantes.");
+      showForm(
+        res,
+        v,
+        csrf,
+        "Não consegui falar com a ZuckPay agora. Tente de novo em instantes.",
+        choices,
+      );
       return;
     }
 
@@ -512,6 +551,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
         cc: challenge,
         id: clientId,
         sc: clientSecret,
+        pm: permissionsToToken(permissions),
         jti: randomBytes(16).toString("base64url"),
       },
       CODE_TTL_S,
@@ -524,8 +564,14 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
     clientToken: string,
     clientId: string,
     clientSecret: string,
+    permissions: Permissions,
   ): void {
-    const base = { cid: clientToken, id: clientId, sc: clientSecret };
+    const base = {
+      cid: clientToken,
+      id: clientId,
+      sc: clientSecret,
+      pm: permissionsToToken(permissions),
+    };
     sendJson(res, 200, {
       access_token: sealer.seal("access", base, ACCESS_TTL_S),
       token_type: "Bearer",
@@ -580,7 +626,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
         oauthError(res, 400, "invalid_grant", "Código inválido.");
         return;
       }
-      issueTokens(res, clientToken, payload.id, payload.sc);
+      issueTokens(res, clientToken, payload.id, payload.sc, permissionsFromToken(payload.pm));
       return;
     }
 
@@ -596,7 +642,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
         oauthError(res, 400, "invalid_grant", "Refresh token inválido ou expirado.");
         return;
       }
-      issueTokens(res, clientToken, payload.id, payload.sc);
+      issueTokens(res, clientToken, payload.id, payload.sc, permissionsFromToken(payload.pm));
       return;
     }
 
@@ -624,6 +670,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
       return {
         clientId: payload.id,
         clientSecret: payload.sc,
+        permissions: permissionsFromToken(payload.pm),
         ...(typeof app?.nm === "string" ? { appName: app.nm } : {}),
       };
     },
