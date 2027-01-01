@@ -20,10 +20,13 @@ let server: Server | undefined;
 const verifier = randomBytes(32).toString("base64url");
 const challenge = createHash("sha256").update(verifier).digest("base64url");
 
-const createConnection = vi.fn<() => Promise<ConnectionResult>>();
+const createConnection = vi.fn<(...args: unknown[]) => Promise<ConnectionResult>>();
 const verifyCredentials = vi.fn<(id: string) => Promise<CredentialVerdict>>();
 
-async function connect(id = OWNER.id): Promise<{ res: Response; clientId: string }> {
+async function connect(
+  id = OWNER.id,
+  extra: Record<string, string> = {},
+): Promise<{ res: Response; clientId: string }> {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   server ??= startHttpServer(
     {
@@ -62,6 +65,7 @@ async function connect(id = OWNER.id): Promise<{ res: Response; clientId: string
       client_secret: OWNER.secret,
       read_only: "true",
       max_charge: "150",
+      ...extra,
     }).toString(),
   });
   return { res, clientId };
@@ -148,6 +152,21 @@ describe("credencial própria de cada conexão", () => {
     }
   });
 
+  it("limite por dia vai para a API, e nunca é prometido sem ela", async () => {
+    verifyCredentials.mockResolvedValue("ok");
+    createConnection.mockResolvedValue(CONN);
+    expect((await connect(OWNER.id, { max_daily: "2000,50" })).res.status).toBe(302);
+    expect(createConnection.mock.calls[0]?.at(3)).toMatchObject({ maxDailyBrl: 2000.5 });
+
+    createConnection.mockResolvedValue("unsupported");
+    const refused = await connect(OWNER.id, { max_daily: "2000" });
+    expect(refused.res.headers.get("location")).toBeNull();
+    expect(await refused.res.text()).toContain('value="2000"');
+
+    const pasted = await connect("zmcp_do_painel", { max_daily: "2000" });
+    expect(await pasted.res.text()).toContain("definido no painel");
+  });
+
   it("conta com lista de IPs recebe a orientação certa", async () => {
     verifyCredentials.mockResolvedValue("ip_blocked");
     const { res } = await connect();
@@ -185,6 +204,20 @@ describe("createConnectionOnApi", () => {
       allowSharing: false,
     });
   };
+
+  it("recusa se a API não confirmar o limite por dia", async () => {
+    const run2 = (body: string): Promise<ConnectionResult> => {
+      vi.stubGlobal("fetch", async () => new Response(body, { status: 201 }));
+      return createConnectionOnApi("https://api.test/conta", "a", "b", "Claude", {
+        readOnly: false,
+        allowSharing: false,
+        maxDailyBrl: 100,
+      });
+    };
+    const ids = '"client_id":"zmcp_1","client_secret":"zms_1"';
+    expect(await run2(`{${ids}}`)).toHaveProperty("error");
+    expect(await run2(`{${ids},"limits":["max_daily"]}`)).toHaveProperty("clientId", "zmcp_1");
+  });
 
   it("traduz cada resposta da API", async () => {
     expect(await run(201, '{"client_id":"zmcp_1","client_secret":"zms_1"}')).toEqual({

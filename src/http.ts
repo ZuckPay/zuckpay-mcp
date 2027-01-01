@@ -413,9 +413,17 @@ export async function createConnectionOnApi(
       read_only: permissions.readOnly,
       allow_sharing: permissions.allowSharing,
       max_charge: permissions.maxChargeBrl ?? null,
+      max_daily: permissions.maxDailyBrl ?? null,
     });
     const id = pickString(created, "client_id");
     const secret = pickString(created, "client_secret");
+    const limits = (created as { limits?: unknown } | null)?.limits;
+    if (
+      permissions.maxDailyBrl !== undefined &&
+      !(Array.isArray(limits) && limits.includes("max_daily"))
+    ) {
+      return { error: "O limite por dia não está disponível agora." };
+    }
     return id === undefined || secret === undefined
       ? "unavailable"
       : { clientId: id, clientSecret: secret };
