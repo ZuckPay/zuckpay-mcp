@@ -26,10 +26,10 @@
  * - A credencial só existe cifrada dentro dos blobs; nunca é logada, nunca vai
  *   em URL (o código e os tokens também não carregam nada legível).
  *
- * Limite conhecido e assumido: como o servidor não guarda estado, não há lista
- * de revogação. Revogar um acesso = trocar as credenciais da API no painel
- * ZuckPay (o token passa a falhar na API). A validade curta do access token e
- * a rotação do refresh limitam o resto.
+ * Revogação: este servidor não guarda estado, então quem revoga é a API. Ao
+ * autorizar, a credencial do dono é trocada por uma credencial própria daquela
+ * conexão (POST /v3/mcp/connections); é ela que vai no token. Cancelar a conexão
+ * no painel derruba só aquele assistente. Os limites também são conferidos lá.
  */
 
 import { Buffer } from "node:buffer";
@@ -59,9 +59,28 @@ const MAX_USED_CODES = 20_000;
 
 export type CredentialVerdict = "ok" | "invalid" | "unavailable";
 
+/**
+ * "unsupported" = a API ainda não tem o recurso (404): segue com a credencial do
+ * dono, como antes. Qualquer outra falha interrompe a conexão.
+ */
+export type ConnectionResult =
+  | { readonly clientId: string; readonly clientSecret: string }
+  | { readonly error: string }
+  | "unsupported"
+  | "unavailable";
+
 export interface OAuthDeps {
   verifyCredentials(clientId: string, clientSecret: string): Promise<CredentialVerdict>;
+  createConnection?(
+    clientId: string,
+    clientSecret: string,
+    appName: string,
+    permissions: Permissions,
+  ): Promise<ConnectionResult>;
 }
+
+/** Credencial que já é de uma conexão (criada no painel ou por esta tela). */
+const CONNECTION_ID = /^zmcp_/;
 
 export interface OAuthOptions {
   /** URL pública do serviço, sem barra final (ex.: https://mcp.zuckpay.com.br). */
@@ -543,14 +562,36 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
       return;
     }
 
+    let granted = { clientId, clientSecret };
+    if (deps.createConnection !== undefined && !CONNECTION_ID.test(clientId)) {
+      const created = await deps.createConnection(clientId, clientSecret, v.appName, permissions);
+      if (created === "unavailable") {
+        showForm(
+          res,
+          v,
+          csrf,
+          "Não consegui falar com a ZuckPay agora. Tente de novo em instantes.",
+          choices,
+        );
+        return;
+      }
+      if (created !== "unsupported") {
+        if ("error" in created) {
+          showForm(res, v, csrf, created.error, choices);
+          return;
+        }
+        granted = created;
+      }
+    }
+
     const code = sealer.seal(
       "code",
       {
         cid: clientToken,
         ru: redirectUri,
         cc: challenge,
-        id: clientId,
-        sc: clientSecret,
+        id: granted.clientId,
+        sc: granted.clientSecret,
         pm: permissionsToToken(permissions),
         jti: randomBytes(16).toString("base64url"),
       },
@@ -640,6 +681,15 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
         typeof payload.sc !== "string"
       ) {
         oauthError(res, 400, "invalid_grant", "Refresh token inválido ou expirado.");
+        return;
+      }
+      // Conexão cancelada no painel: o aplicativo precisa saber que é para conectar
+      // de novo. Se a API não responder, renova: quem barra a chamada é a própria API.
+      if (
+        CONNECTION_ID.test(payload.id) &&
+        (await deps.verifyCredentials(payload.id, payload.sc)) === "invalid"
+      ) {
+        oauthError(res, 400, "invalid_grant", "Esta conexão foi cancelada. Conecte de novo.");
         return;
       }
       issueTokens(res, clientToken, payload.id, payload.sc, permissionsFromToken(payload.pm));

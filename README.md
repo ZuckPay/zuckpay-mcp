@@ -247,8 +247,9 @@ Como funciona por dentro, e o que isto garante:
   `localhost`). Qualquer outro `redirect_uri` é recusado no registro. É isso que impede
   desviar o código para um site de terceiro.
 - O formulário tem proteção contra CSRF e limite de tentativas por IP e por Client ID.
-- **Revogar o acesso:** como não há banco, a revogação é trocar as credenciais da API no
-  painel ZuckPay. O token deixa de funcionar na hora.
+- **Revogar o acesso:** cada conexão recebe uma credencial própria, com os limites que você
+  marcou. Cancele-a em **ZuckPay MCP** no painel e só aquele assistente perde o acesso, na
+  hora. Trocar as credenciais da API também derruba todas as conexões feitas com elas.
 
 Variáveis para hospedar o seu próprio serviço HTTP, todas opcionais:
 

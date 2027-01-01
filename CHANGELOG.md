@@ -31,6 +31,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - **Limites por conexão**, definidos pelo dono da conta fora da conversa: somente
   leitura, valor máximo por cobrança em reais e divisão da venda.
+- **Uma credencial por conexão OAuth.** O token deixa de carregar o Client Secret do
+  dono: leva uma credencial só daquela conexão, com os limites conferidos pela API e
+  cancelável no painel sem afetar as outras. Se a API ainda não tiver o recurso, a
+  conexão funciona como antes. Conexões já feitas mudam ao reconectar.
 - **Registro de ações no modo hospedado**: uma linha por tool chamada, sem
   argumentos nem dados do comprador, e com a credencial só como hash.
 - **Origem da chamada.** O MCP informa à API qual assistente fez a chamada, nos

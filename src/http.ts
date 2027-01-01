@@ -42,6 +42,7 @@ import { createClient } from "./client.js";
 import { ConfigError, resolveBaseUrl, validateCredential, VERSION, type Config } from "./config.js";
 import {
   createOAuth,
+  type ConnectionResult,
   type CredentialVerdict,
   type OAuthDeps,
   type OAuthHandler,
@@ -50,6 +51,7 @@ import { registerPrompts } from "./prompts/index.js";
 import { registerDocsResource } from "./resources/docs.js";
 import { registerAllTools } from "./tools/index.js";
 import { sanitizeText, ZuckPayApiError } from "./utils/errors.js";
+import { pickString } from "./utils/format.js";
 import { originFromUserAgent, type ClientOrigin } from "./utils/origin.js";
 import {
   DEFAULT_PERMISSIONS,
@@ -391,6 +393,38 @@ async function verifyCredentialsAgainstApi(
   }
 }
 
+/** Troca a credencial do dono por uma credencial só desta conexão. */
+export async function createConnectionOnApi(
+  baseUrl: string,
+  clientId: string,
+  clientSecret: string,
+  appName: string,
+  permissions: Permissions,
+): Promise<ConnectionResult> {
+  const client = createClient(
+    Object.freeze({ clientId, clientSecret, baseUrl, enableWithdraw: false }),
+  );
+  try {
+    const created = await client.post("/v3/mcp/connections", {
+      name: appName,
+      read_only: permissions.readOnly,
+      allow_sharing: permissions.allowSharing,
+      max_charge: permissions.maxChargeBrl ?? null,
+    });
+    const id = pickString(created, "client_id");
+    const secret = pickString(created, "client_secret");
+    return id === undefined || secret === undefined
+      ? "unavailable"
+      : { clientId: id, clientSecret: secret };
+  } catch (err) {
+    if (err instanceof ZuckPayApiError) {
+      if (err.statusCode === 404) return "unsupported";
+      if (err.statusCode === 422) return { error: err.message };
+    }
+    return "unavailable";
+  }
+}
+
 /**
  * Chave de rate limit derivada da credencial. Hash truncado, nunca o valor
  * cru: a chave vive num Map em memória e aparece em heap dump/core dump.
@@ -594,6 +628,16 @@ export function startHttpServer(
               deps.verifyCredentials ??
               ((clientId, clientSecret) =>
                 verifyCredentialsAgainstApi(httpEnv.baseUrl, clientId, clientSecret)),
+            createConnection:
+              deps.createConnection ??
+              ((clientId, clientSecret, appName, permissions) =>
+                createConnectionOnApi(
+                  httpEnv.baseUrl,
+                  clientId,
+                  clientSecret,
+                  appName,
+                  permissions,
+                )),
           },
         );
   const limiter = createRateLimiter(httpEnv.rateLimit);
