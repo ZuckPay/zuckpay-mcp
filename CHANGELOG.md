@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não publicado]
 
+## [0.5.0] - 2027-01-01
+
+### Adicionado
+
+- **Limite por dia.** Na tela de autorização dá para definir a soma máxima das
+  cobranças em 24 horas. Quem confere é a API, por conexão. Uma cobrança repetida com
+  o mesmo `external_id_client` e valor conta uma vez só.
+
 ## [0.4.1] - 2027-01-01
 
 ### Corrigido

@@ -502,6 +502,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
     const choices: PermissionChoices = {
       readOnly: form.get("read_only") === "true",
       maxCharge: (form.get("max_charge") ?? "").slice(0, 20),
+      maxDaily: (form.get("max_daily") ?? "").slice(0, 20),
       allowSharing: form.get("allow_splits") === "true",
     };
     let permissions: Permissions;
@@ -509,6 +510,7 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
       permissions = parsePermissions({
         readOnly: String(choices.readOnly),
         maxCharge: choices.maxCharge,
+        maxDaily: choices.maxDaily,
         allowSharing: String(choices.allowSharing),
       });
     } catch (err) {
@@ -573,6 +575,17 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
       return;
     }
 
+    if (permissions.maxDailyBrl !== undefined && CONNECTION_ID.test(clientId)) {
+      showForm(
+        res,
+        v,
+        csrf,
+        "O limite por dia desta conexão é definido no painel, em ZuckPay MCP. Deixe o campo em branco aqui.",
+        choices,
+      );
+      return;
+    }
+
     let granted = { clientId, clientSecret };
     if (deps.createConnection !== undefined && !CONNECTION_ID.test(clientId)) {
       const created = await deps.createConnection(clientId, clientSecret, v.appName, permissions);
@@ -584,6 +597,11 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
           "Não consegui falar com a ZuckPay agora. Tente de novo em instantes.",
           choices,
         );
+        return;
+      }
+      if (created === "unsupported" && permissions.maxDailyBrl !== undefined) {
+        // Sem credencial própria não há quem some o dia: melhor recusar que fingir.
+        showForm(res, v, csrf, "O limite por dia não está disponível agora.", choices);
         return;
       }
       if (created !== "unsupported") {

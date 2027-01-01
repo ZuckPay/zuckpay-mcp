@@ -7,7 +7,8 @@
  * e não na descrição da tool, que um texto malicioso pode convencer a ignorar.
  *
  * É uma trava do MCP, não da conta: quem tem a credencial da API ainda pode
- * chamar a API direto. Limite por credencial precisa existir também na API.
+ * chamar a API direto. Por isso, no OAuth, cada conexão recebe uma credencial
+ * própria e a API confere os mesmos limites.
  */
 
 export interface Permissions {
@@ -15,6 +16,8 @@ export interface Permissions {
   readonly readOnly: boolean;
   /** Valor máximo por cobrança, em reais. undefined = sem teto. */
   readonly maxChargeBrl?: number;
+  /** Soma máxima em 24 horas, em reais. Só a API consegue conferir (OAuth). */
+  readonly maxDailyBrl?: number;
   /** Dividir a venda com outras contas e avisar outro endereço (splits, urlnoty). */
   readonly allowSharing: boolean;
 }
@@ -42,6 +45,7 @@ export class PermissionDeniedError extends Error {
 export interface RawPermissions {
   readonly readOnly?: string | undefined;
   readonly maxCharge?: string | undefined;
+  readonly maxDaily?: string | undefined;
   readonly allowSharing?: string | undefined;
 }
 
@@ -69,10 +73,12 @@ function parseMax(raw: string | undefined): number | undefined {
 
 export function parsePermissions(raw: RawPermissions): Permissions {
   const maxChargeBrl = parseMax(raw.maxCharge);
+  const maxDailyBrl = parseMax(raw.maxDaily);
   return Object.freeze({
     readOnly: parseFlag("Somente leitura", raw.readOnly),
     allowSharing: parseFlag("Divisão de venda", raw.allowSharing),
     ...(maxChargeBrl === undefined ? {} : { maxChargeBrl }),
+    ...(maxDailyBrl === undefined ? {} : { maxDailyBrl }),
   });
 }
 

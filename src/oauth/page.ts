@@ -21,6 +21,7 @@ export function escapeHtml(value: string): string {
 export interface PermissionChoices {
   readonly readOnly: boolean;
   readonly maxCharge: string;
+  readonly maxDaily: string;
   readonly allowSharing: boolean;
 }
 
@@ -135,7 +136,12 @@ export function renderAuthorizePage(input: AuthorizePageInput): string {
   const claude = isClaude(input.redirectHost);
   const who = claude ? "o Claude" : escapeHtml(input.appName);
   const appMark = claude ? CLAUDE_MARK : APP_MARK;
-  const choices = input.choices ?? { readOnly: false, maxCharge: "", allowSharing: false };
+  const choices = input.choices ?? {
+    readOnly: false,
+    maxCharge: "",
+    maxDaily: "",
+    allowSharing: false,
+  };
   const error =
     input.error === undefined
       ? ""
@@ -168,11 +174,13 @@ ${error}
 <label class="opt"><input type="checkbox" name="allow_splits" value="true"${choices.allowSharing ? " checked" : ""}><span>Permitir dividir a venda com outras contas<small>Também libera avisar outro endereço quando o pagamento cair. Deixe desmarcado se não usa.</small></span></label>
 <label for="max">Valor máximo por cobrança, em reais</label>
 <input class="plain" id="max" name="max_charge" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex.: 500,00" value="${escapeHtml(choices.maxCharge)}">
+<label for="day">Valor máximo por dia, em reais</label>
+<input class="plain" id="day" name="max_daily" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="Ex.: 2000,00" value="${escapeHtml(choices.maxDaily)}">
 <p class="hint">Em branco, não há máximo.</p>
 </section>
 <button type="submit">Autorizar acesso</button>
 </form>
-<p class="help">Não tem as chaves? Gere em <a href="${CREDENTIALS_URL}" target="_blank" rel="noopener noreferrer">Desenvolvedores &rsaquo; Credenciais API</a>. O acesso vale até você trocar as credenciais no painel.</p>
+<p class="help">Não tem as chaves? Gere em <a href="${CREDENTIALS_URL}" target="_blank" rel="noopener noreferrer">Desenvolvedores &rsaquo; Credenciais API</a>. Para tirar o acesso, cancele a conexão em ZuckPay MCP, no painel.</p>
 <p class="safe">${ICON_LOCK}<span>Conexão segura. O Client Secret não fica salvo em texto.</span></p>
 <p class="ret">Depois de autorizar, você volta para ${escapeHtml(input.redirectHost)}</p>
 </main></body></html>`;
