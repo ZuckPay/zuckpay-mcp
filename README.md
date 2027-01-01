@@ -250,6 +250,8 @@ Como funciona por dentro, e o que isto garante:
 - **Revogar o acesso:** cada conexão recebe uma credencial própria, com os limites que você
   marcou. Cancele-a em **ZuckPay MCP** no painel e só aquele assistente perde o acesso, na
   hora. Trocar as credenciais da API também derruba todas as conexões feitas com elas.
+- **Conta com lista de IPs:** o serviço hospedado não tem IP fixo. No painel, crie uma conexão
+  com **Funciona fora da minha lista de IPs** e use os dados dela na tela de autorização.
 
 Variáveis para hospedar o seu próprio serviço HTTP, todas opcionais:
 

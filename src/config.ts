@@ -15,7 +15,7 @@ import { parsePermissions, PermissionConfigError, type Permissions } from "./per
 // Atualizar junto com "version" no package.json a cada release: esqueceram no
 // bump pra 0.2.1 e o healthz reportou 0.2.0 por 2 dias com o código já certo.
 // Hoje test/config.test.ts falha se os dois divergirem.
-export const VERSION = "0.4.0";
+export const VERSION = "0.4.1";
 
 export const DEFAULT_BASE_URL = "https://www.zuckpay.com.br/conta";
 

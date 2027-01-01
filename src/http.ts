@@ -374,7 +374,7 @@ function loadHttpEnv(env: NodeJS.ProcessEnv = process.env): HttpEnv {
 }
 
 /** Confere a credencial na API ZuckPay (saldo é leitura e barato). */
-async function verifyCredentialsAgainstApi(
+export async function verifyCredentialsAgainstApi(
   baseUrl: string,
   clientId: string,
   clientSecret: string,
@@ -386,6 +386,9 @@ async function verifyCredentialsAgainstApi(
     await client.get("/v3/balance", {});
     return "ok";
   } catch (err) {
+    if (err instanceof ZuckPayApiError && err.code === "IP_NOT_ALLOWED") {
+      return "ip_blocked";
+    }
     if (err instanceof ZuckPayApiError && (err.statusCode === 401 || err.statusCode === 403)) {
       return "invalid";
     }

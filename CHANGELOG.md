@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não publicado]
 
+## [0.4.1] - 2027-01-01
+
+### Corrigido
+
+- **Contas com lista de IPs.** A tela de autorização dizia que a credencial estava
+  errada. Agora explica que a conta só aceita IPs autorizados e como liberar uma
+  conexão no painel, sem abrir a conta inteira.
+
 ## [0.4.0] - 2027-01-01
 
 ### Alterado
