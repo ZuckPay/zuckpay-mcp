@@ -28,8 +28,8 @@ export function registerPrompts(server: McpServer): void {
               "Quero criar uma cobrança PIX na ZuckPay usando a tool createPixCharge.\n\n" +
               `Dados que já tenho: valor = ${valor ?? "(não informado)"}; nome do pagador = ${nome ?? "(não informado)"}.\n\n` +
               "Antes de chamar a tool: (1) me pergunte os dados obrigatórios que faltarem " +
-              "(nome, CPF, e-mail, telefone com DDD e valor); (2) sugira usar external_id_client " +
-              "se eu tiver um ID de pedido no meu sistema, para garantir idempotência; " +
+              "(nome, CPF, e-mail, telefone com DDD e valor); (2) pergunte se tenho um ID de pedido " +
+              "para usar em external_id_client, que é obrigatório; se eu não tiver, crie um único e me mostre; " +
               "(3) depois de criada, me entregue o copia-e-cola e o link do checkout hospedado.",
           },
         },

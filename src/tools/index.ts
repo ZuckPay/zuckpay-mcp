@@ -21,7 +21,9 @@
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ZuckPayClient } from "../client.js";
+import { guardServer, type AuditContext } from "../audit.js";
 import type { Config } from "../config.js";
+import { DEFAULT_PERMISSIONS } from "../permissions.js";
 import { registerAcquirerTools } from "./acquirers.js";
 import { registerBalanceTool } from "./balance.js";
 import { registerCardTools } from "./card.js";
@@ -39,7 +41,13 @@ import { registerStoreTools } from "./store.js";
 import { registerSubscriptionTools } from "./subscriptions.js";
 import { registerTransactionTools } from "./transactions.js";
 
-export function registerAllTools(server: McpServer, client: ZuckPayClient, config: Config): void {
+export function registerAllTools(
+  target: McpServer,
+  client: ZuckPayClient,
+  config: Config,
+  audit?: AuditContext,
+): void {
+  const server = guardServer(target, config.permissions ?? DEFAULT_PERMISSIONS, audit);
   registerPixTools(server, client);
   registerSpeiTools(server, client);
   registerPayPalTools(server, client);

@@ -36,6 +36,7 @@ beforeAll(() => {
       MCP_OAUTH_SECRET: "segredo-de-teste-com-mais-de-trinta-e-dois-caracteres",
     } as NodeJS.ProcessEnv,
     {
+      createConnection: async () => "unsupported",
       verifyCredentials: async (id, secret) =>
         id === "cid_ok_123456" && secret === "sec_ok_123456" ? "ok" : "invalid",
     },

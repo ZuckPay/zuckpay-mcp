@@ -4,6 +4,7 @@
  */
 
 import { ZodError } from "zod";
+import { PermissionDeniedError } from "../permissions.js";
 import type { Redactor } from "./redact.js";
 
 export class ZuckPayApiError extends Error {
@@ -92,6 +93,9 @@ export function toUserMessage(err: unknown, redact: Redactor): string {
       return `Operação não realizada: ${msg}`;
     }
     return `Erro da API ZuckPay (HTTP ${err.statusCode}): ${msg}`;
+  }
+  if (err instanceof PermissionDeniedError) {
+    return err.message;
   }
   if (err instanceof TimeoutError || err instanceof NetworkError) {
     return redact(sanitizeText(err.message));

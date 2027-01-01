@@ -26,11 +26,14 @@ async function main(): Promise<void> {
     throw err;
   }
 
-  const client = createClient(config);
-
   const server = new McpServer({
     name: "zuckpay-mcp",
     version: VERSION,
+  });
+
+  const client = createClient(config, () => {
+    const info = server.server.getClientVersion();
+    return { channel: "local", name: info?.name, version: info?.version };
   });
 
   registerAllTools(server, client, config);

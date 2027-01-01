@@ -32,6 +32,7 @@ beforeAll(() => {
       MCP_OAUTH_RATE_LIMIT_PER_MINUTE: "500",
     } as NodeJS.ProcessEnv,
     {
+      createConnection: async () => "unsupported",
       verifyCredentials: async (id, secret) =>
         id === GOOD_ID && secret === GOOD_SECRET
           ? "ok"
@@ -485,7 +486,7 @@ describe("limite de tentativas", () => {
         MCP_OAUTH_SECRET: SECRET,
         MCP_OAUTH_RATE_LIMIT_PER_MINUTE: "3",
       } as NodeJS.ProcessEnv,
-      { verifyCredentials: async () => "invalid" },
+      { createConnection: async () => "unsupported", verifyCredentials: async () => "invalid" },
     );
     try {
       const statuses: number[] = [];

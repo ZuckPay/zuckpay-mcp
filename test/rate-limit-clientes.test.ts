@@ -31,7 +31,7 @@ beforeAll(() => {
       MCP_PUBLIC_URL: BASE,
       MCP_OAUTH_SECRET: SECRET,
     } as NodeJS.ProcessEnv,
-    { verifyCredentials: async () => "invalid" },
+    { createConnection: async () => "unsupported", verifyCredentials: async () => "invalid" },
   );
 });
 

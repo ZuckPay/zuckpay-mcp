@@ -41,7 +41,7 @@ export const createPayPalOrderShape = {
   ).optional(),
   return_url: httpsUrlSchema("URL https para onde o pagador volta após aprovar").optional(),
   cancel_url: httpsUrlSchema("URL https para onde o pagador volta se cancelar").optional(),
-  external_id_client: externalIdSchema.optional(),
+  external_id_client: externalIdSchema,
 };
 
 export const createPayPalOrderSchema = z
@@ -78,13 +78,13 @@ async function handleCreatePayPalOrder(client: ZuckPayClient, args: unknown): Pr
       nome: input.nome,
       email: input.email,
       valor: input.valor,
+      external_id_client: input.external_id_client,
     };
     if (input.currency !== undefined) body.currency = input.currency;
     if (input.descricao !== undefined) body.descricao = input.descricao;
     if (input.urlnoty !== undefined) body.urlnoty = input.urlnoty;
     if (input.return_url !== undefined) body.return_url = input.return_url;
     if (input.cancel_url !== undefined) body.cancel_url = input.cancel_url;
-    if (input.external_id_client !== undefined) body.external_id_client = input.external_id_client;
 
     const response = await client.post("/v3/paypal/order", body);
 
@@ -120,14 +120,7 @@ async function handleCreatePayPalOrder(client: ZuckPayClient, args: unknown): Pr
     lines.push(`• Valor: ${charged}`);
     const warning = reused ? reusedAmountWarning(requested, charged) : undefined;
     if (warning !== undefined) lines.push(warning);
-    if (input.external_id_client !== undefined) {
-      lines.push(`• ID externo: ${input.external_id_client}`);
-    } else {
-      lines.push(
-        "• ID externo: (nenhum) — esta ordem NÃO tem proteção contra duplicidade. " +
-          "Se a chamada falhar ou demorar, confira em listTransactions antes de repetir.",
-      );
-    }
+    lines.push(`• ID externo: ${input.external_id_client}`);
     if (alreadyPaid) {
       lines.push(
         "",
@@ -183,7 +176,7 @@ export function registerPayPalTools(server: McpServer, client: ZuckPayClient): v
         "EM BREVE: o PayPal está fora do ar na ZuckPay e a API responde 503, sem criar cobrança. Avise o usuário antes de usar e ofereça PIX. " +
         "Cria uma ordem de pagamento no PayPal via ZuckPay e retorna o link de aprovação para o pagador. " +
         "Suporta 25 moedas (padrão: BRL). Após o pagador aprovar, use capturePayPalOrder para efetivar. " +
-        "SEMPRE informe external_id_client: é a chave de idempotência — a API devolve a ordem que já existe em vez de " +
+        "external_id_client é OBRIGATÓRIO: é a chave de idempotência — a API devolve a ordem que já existe em vez de " +
         "criar uma segunda. Se precisar repetir a chamada após erro ou timeout, REUSE exatamente o mesmo external_id_client.",
       inputSchema: createPayPalOrderShape,
       annotations: {

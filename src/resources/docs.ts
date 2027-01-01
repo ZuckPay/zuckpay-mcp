@@ -45,9 +45,9 @@ fixa: mais recente primeiro.
 ## Cobrança PIX — campos
 
 Obrigatórios: \`nome\`, \`cpf\` (11 dígitos), \`valor\` (reais, float), \`email\`,
-\`telefone\`. Opcionais: \`urlnoty\` (webhook), \`descricao\`,
-\`external_id_client\` (idempotência — repetir o mesmo ID devolve a mesma
-cobrança pendente), \`product_id\`, \`splits\` (2–10 recebedores, soma = 100),
+\`telefone\`. Neste MCP, \`external_id_client\` também é obrigatório
+(idempotência — repetir o mesmo ID devolve a mesma cobrança pendente).
+Opcionais: \`urlnoty\` (webhook), \`descricao\`, \`product_id\`, \`splits\` (2–10 recebedores, soma = 100),
 e parâmetros de rastreio (\`utm_*\`, \`fbclid\`, \`fbc\`, \`fbp\`, \`gclid\`,
 \`ttclid\`, \`click_id\`...).
 

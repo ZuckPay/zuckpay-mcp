@@ -42,6 +42,7 @@ import { createClient } from "./client.js";
 import { ConfigError, resolveBaseUrl, validateCredential, VERSION, type Config } from "./config.js";
 import {
   createOAuth,
+  type ConnectionResult,
   type CredentialVerdict,
   type OAuthDeps,
   type OAuthHandler,
@@ -50,6 +51,14 @@ import { registerPrompts } from "./prompts/index.js";
 import { registerDocsResource } from "./resources/docs.js";
 import { registerAllTools } from "./tools/index.js";
 import { sanitizeText, ZuckPayApiError } from "./utils/errors.js";
+import { pickString } from "./utils/format.js";
+import { originFromUserAgent, type ClientOrigin } from "./utils/origin.js";
+import {
+  DEFAULT_PERMISSIONS,
+  parsePermissions,
+  PermissionConfigError,
+  type Permissions,
+} from "./permissions.js";
 import { createRateLimiter, MAX_RATE_LIMIT_KEYS } from "./rate-limit.js";
 
 export const MAX_BODY_BYTES = 256 * 1024;
@@ -384,12 +393,58 @@ async function verifyCredentialsAgainstApi(
   }
 }
 
+/** Troca a credencial do dono por uma credencial só desta conexão. */
+export async function createConnectionOnApi(
+  baseUrl: string,
+  clientId: string,
+  clientSecret: string,
+  appName: string,
+  permissions: Permissions,
+): Promise<ConnectionResult> {
+  const client = createClient(
+    Object.freeze({ clientId, clientSecret, baseUrl, enableWithdraw: false }),
+  );
+  try {
+    const created = await client.post("/v3/mcp/connections", {
+      name: appName,
+      read_only: permissions.readOnly,
+      allow_sharing: permissions.allowSharing,
+      max_charge: permissions.maxChargeBrl ?? null,
+    });
+    const id = pickString(created, "client_id");
+    const secret = pickString(created, "client_secret");
+    return id === undefined || secret === undefined
+      ? "unavailable"
+      : { clientId: id, clientSecret: secret };
+  } catch (err) {
+    if (err instanceof ZuckPayApiError) {
+      if (err.statusCode === 404) return "unsupported";
+      if (err.statusCode === 422) return { error: err.message };
+    }
+    return "unavailable";
+  }
+}
+
 /**
  * Chave de rate limit derivada da credencial. Hash truncado, nunca o valor
  * cru: a chave vive num Map em memória e aparece em heap dump/core dump.
  */
 export function credentialKey(clientId: string): string {
   return createHash("sha256").update(clientId).digest("base64url").slice(0, 22);
+}
+
+/** Um header repetido ou inválido recusa a chamada, em vez de afrouxar a trava. */
+function permissionsFromHeaders(req: IncomingMessage): Permissions {
+  const read = (name: string): string | undefined => {
+    // eslint-disable-next-line security/detect-object-injection -- `name` é literal do nosso código
+    const value = req.headers[name];
+    return Array.isArray(value) ? value.join(",") : value;
+  };
+  return parsePermissions({
+    readOnly: read("x-zuckpay-mcp-read-only"),
+    maxCharge: read("x-zuckpay-mcp-max-charge"),
+    allowSharing: read("x-zuckpay-mcp-allow-splits"),
+  });
 }
 
 async function handleMcpPost(
@@ -399,6 +454,7 @@ async function handleMcpPost(
   credentialLimiter: ReturnType<typeof createRateLimiter>,
   oauth: OAuthHandler | undefined,
   bearer: ReturnType<OAuthHandler["resolveBearer"]>,
+  ip: string,
 ): Promise<void> {
   // Bearer (OAuth) tem prioridade quando o header é Bearer; senão, Basic como sempre.
   const credentials =
@@ -485,16 +541,43 @@ async function handleMcpPost(
     return;
   }
 
+  // OAuth: o dono da conta escolheu na tela. Basic: na configuração do cliente.
+  let permissions: Permissions;
+  try {
+    permissions =
+      bearer !== undefined && bearer !== "invalid"
+        ? (bearer.permissions ?? DEFAULT_PERMISSIONS)
+        : permissionsFromHeaders(req);
+  } catch (err) {
+    if (err instanceof PermissionConfigError) {
+      jsonRpcError(res, 400, -32600, `Permissões da conexão: ${err.message}`);
+      return;
+    }
+    throw err;
+  }
+
   const config: Config = Object.freeze({
+    permissions,
     clientId: credentials.clientId,
     clientSecret: credentials.clientSecret,
     baseUrl: httpEnv.baseUrl,
     enableWithdraw: httpEnv.enableWithdraw,
   });
-  const client = createClient(config);
+  // Stateless: o clientInfo do `initialize` chegou em OUTRO request. Por OAuth, o
+  // nome vem do registro do aplicativo (dentro do token); por Basic, do User-Agent.
+  const declared =
+    bearer !== undefined && bearer !== "invalid"
+      ? { name: bearer.appName }
+      : originFromUserAgent(req.headers["user-agent"]);
+  const origin: ClientOrigin = { channel: "hosted", ...declared };
+  const client = createClient(config, () => origin);
 
   const server = new McpServer({ name: "zuckpay-mcp", version: VERSION });
-  registerAllTools(server, client, config);
+  registerAllTools(server, client, config, {
+    credential: credentialKey(credentials.clientId),
+    ip,
+    origin,
+  });
   registerDocsResource(server);
   registerPrompts(server);
 
@@ -545,6 +628,16 @@ export function startHttpServer(
               deps.verifyCredentials ??
               ((clientId, clientSecret) =>
                 verifyCredentialsAgainstApi(httpEnv.baseUrl, clientId, clientSecret)),
+            createConnection:
+              deps.createConnection ??
+              ((clientId, clientSecret, appName, permissions) =>
+                createConnectionOnApi(
+                  httpEnv.baseUrl,
+                  clientId,
+                  clientSecret,
+                  appName,
+                  permissions,
+                )),
           },
         );
   const limiter = createRateLimiter(httpEnv.rateLimit);
@@ -630,7 +723,7 @@ export function startHttpServer(
       return;
     }
 
-    void handleMcpPost(req, res, httpEnv, credentialLimiter, oauth, bearer).catch(
+    void handleMcpPost(req, res, httpEnv, credentialLimiter, oauth, bearer, ip).catch(
       (err: unknown) => {
         // Só o NOME do erro: o redactor por tenant vive dentro de handleMcpPost
         // (é construído com as credenciais daquele request) e não existe aqui.
