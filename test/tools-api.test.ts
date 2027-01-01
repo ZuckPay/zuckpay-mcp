@@ -246,6 +246,9 @@ const CASOS: Record<string, Caso> = {
       PIX_NOVO.transactionId,
       "R$ 97,00 (líquido estimado: R$ 92,35)",
       "PEDIDO-4512",
+      "a@exemplo.com.br: 70%",
+      "b@exemplo.com.br: 30%",
+      "https://loja.exemplo.com.br/webhook",
       PIX_COPIA_E_COLA,
       PIX_NOVO.qrcode_image,
       PIX_NOVO.checkout_url,
@@ -838,13 +841,13 @@ describe("cobranças: a API reaproveitou uma que já existia", () => {
 
 describe("cobranças sem external_id_client", () => {
   it.each(["createPixCharge", "createSpeiCashin", "createPayPalOrder"])(
-    "%s avisa que não há proteção contra duplicidade",
+    "%s recusa e não chama a API",
     async (tool) => {
       const args = { ...caso(tool).args };
       delete args.external_id_client;
-      const { texto, enviados } = await chamar(tool, args, { json: caso(tool).resposta });
-      expect(texto).toContain("NÃO tem proteção contra duplicidade");
-      expect(enviados[0]?.corpo).not.toHaveProperty("external_id_client");
+      const { erro, enviados } = await chamar(tool, args, { json: caso(tool).resposta });
+      expect(erro).toBe(true);
+      expect(enviados).toHaveLength(0);
     },
   );
 });

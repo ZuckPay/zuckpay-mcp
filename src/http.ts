@@ -50,6 +50,7 @@ import { registerPrompts } from "./prompts/index.js";
 import { registerDocsResource } from "./resources/docs.js";
 import { registerAllTools } from "./tools/index.js";
 import { sanitizeText, ZuckPayApiError } from "./utils/errors.js";
+import { originFromUserAgent } from "./utils/origin.js";
 import { createRateLimiter, MAX_RATE_LIMIT_KEYS } from "./rate-limit.js";
 
 export const MAX_BODY_BYTES = 256 * 1024;
@@ -491,7 +492,13 @@ async function handleMcpPost(
     baseUrl: httpEnv.baseUrl,
     enableWithdraw: httpEnv.enableWithdraw,
   });
-  const client = createClient(config);
+  // Stateless: o clientInfo do `initialize` chegou em OUTRO request. Por OAuth, o
+  // nome vem do registro do aplicativo (dentro do token); por Basic, do User-Agent.
+  const origin =
+    bearer !== undefined && bearer !== "invalid"
+      ? { name: bearer.appName }
+      : originFromUserAgent(req.headers["user-agent"]);
+  const client = createClient(config, () => ({ channel: "hosted", ...origin }));
 
   const server = new McpServer({ name: "zuckpay-mcp", version: VERSION });
   registerAllTools(server, client, config);

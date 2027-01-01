@@ -68,6 +68,8 @@ export interface OAuthOptions {
 export interface BearerCredentials {
   readonly clientId: string;
   readonly clientSecret: string;
+  /** Nome que o aplicativo declarou ao se registrar (ex.: "Claude"). */
+  readonly appName?: string;
 }
 
 export interface OAuthHandler {
@@ -616,7 +618,14 @@ export function createOAuth(options: OAuthOptions, deps: OAuthDeps): OAuthHandle
       ) {
         return "invalid";
       }
-      return { clientId: payload.id, clientSecret: payload.sc };
+      // O nome já está no client_id selado dentro do token: funciona também com
+      // tokens emitidos antes desta versão, sem pedir nova conexão.
+      const app = typeof payload.cid === "string" ? sealer.open("client", payload.cid) : undefined;
+      return {
+        clientId: payload.id,
+        clientSecret: payload.sc,
+        ...(typeof app?.nm === "string" ? { appName: app.nm } : {}),
+      };
     },
 
     async handle(req, res, path, ip) {

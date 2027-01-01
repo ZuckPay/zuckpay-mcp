@@ -44,7 +44,7 @@ Servidor [MCP](https://modelcontextprotocol.io) oficial da **ZuckPay** — crie 
 
 | Tool                   | O que faz                                                                                                       |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `createPixCharge`      | Cria cobrança PIX (copia-e-cola + QR Code + checkout hospedado). Suporta idempotência, split, webhook e UTMs    |
+| `createPixCharge`      | Cria cobrança PIX (copia-e-cola + QR Code + checkout hospedado). Exige ID externo; aceita split, webhook e UTMs |
 | `getTransactionStatus` | Consulta status por `transactionId` ou pelo seu `external_id_client` (PIX, SPEI e cartão)                       |
 | `createSpeiCashin`     | **Em breve.** Cria cobrança SPEI em MXN, a partir de MX$ 20,00, e retorna a CLABE de 18 dígitos (México)        |
 | `createPayPalOrder`    | **Em breve.** Cria ordem PayPal em 25 moedas e retorna o link de aprovação                                      |

@@ -15,6 +15,7 @@ import { Buffer } from "node:buffer";
 import { VERSION, type Config } from "./config.js";
 import { NetworkError, TimeoutError, ZuckPayApiError, sanitizeText } from "./utils/errors.js";
 import { pickString } from "./utils/format.js";
+import { originHeaders, type OriginResolver } from "./utils/origin.js";
 import { createRedactor, type Redactor } from "./utils/redact.js";
 
 export const REQUEST_TIMEOUT_MS = 30_000;
@@ -63,7 +64,7 @@ function extractApiCode(parsed: unknown): string | undefined {
   return code !== undefined && /^[A-Z][A-Z0-9_]*$/.test(code) ? code : undefined;
 }
 
-export function createClient(config: Config): ZuckPayClient {
+export function createClient(config: Config, origin?: OriginResolver): ZuckPayClient {
   const redact = createRedactor([config.clientId, config.clientSecret]);
   const authHeader =
     "Basic " + Buffer.from(`${config.clientId}:${config.clientSecret}`, "utf8").toString("base64");
@@ -80,6 +81,7 @@ export function createClient(config: Config): ZuckPayClient {
         Authorization: authHeader,
         Accept: "application/json",
         "User-Agent": `zuckpay-mcp/${VERSION}`,
+        ...(origin === undefined ? {} : originHeaders(origin())),
       };
       if (body !== undefined) {
         headers["Content-Type"] = "application/json";

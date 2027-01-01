@@ -6,6 +6,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
+- **`external_id_client` agora é obrigatório** em `createPixCharge`,
+  `createSpeiCashin` e `createPayPalOrder`. Sem ele, repetir a chamada depois de
+  um erro podia criar uma segunda cobrança. Quem chama as tools por código
+  precisa passar a enviar o campo; a API em si não mudou.
+- `createPixCharge` mostra no resultado a divisão da venda e a URL do aviso de
+  pagamento, para o usuário conferir.
+
 - **SPEI e PayPal marcados como "em breve"** no README, no guia da API e na descrição
   das ferramentas. A API está sem os dois e responde 503, sem criar cobrança. As
   ferramentas continuam registradas e voltam a funcionar junto com a API.
@@ -17,6 +24,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   política de segurança da página só ganhou `img-src data:`, para o logo embutido.
 
 ### Adicionado
+
+- **Origem da chamada.** O MCP informa à API qual assistente fez a chamada, nos
+  headers `X-ZuckPay-Source`, `X-ZuckPay-Channel`, `X-ZuckPay-Agent` e
+  `X-ZuckPay-Agent-Version`. O nome é declarado pelo aplicativo: serve para
+  rastrear, não para autorizar. O corpo da cobrança não muda, e nada da conversa
+  nem dos dados do comprador é enviado nesses headers.
 
 - **Conexão pelo botão de conector (OAuth) no modo HTTP.** O Claude e outros
   clientes que só sabem OAuth agora conseguem conectar em `/mcp`: o seller clica
